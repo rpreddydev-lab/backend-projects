@@ -1,0 +1,6 @@
+com/mongodb/ProductRepositoryTest.class
+com/mongodb/SpringDataMongoApplicationTests.class
+com/mongodb/GeospatialTest.class
+com/mongodb/TextSearchTest.class
+com/mongodb/AggregationTest.class
+com/mongodb/MongoTestBase.class

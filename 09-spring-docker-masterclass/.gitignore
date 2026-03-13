@@ -1,0 +1,15 @@
+# =============================================================
+#  .gitignore
+# =============================================================
+target/
+.env.local
+.env.*.local
+.env.prod
+*.class
+*.jar
+!*-sources.jar
+.idea/
+*.iml
+.vscode/
+.DS_Store
+docker/nginx/ssl/

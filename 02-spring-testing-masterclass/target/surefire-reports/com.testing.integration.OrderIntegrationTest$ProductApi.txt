@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.testing.integration.OrderIntegrationTest$ProductApi
+-------------------------------------------------------------------------------
+Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.843 s -- in com.testing.integration.OrderIntegrationTest$ProductApi

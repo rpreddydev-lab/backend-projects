@@ -1,0 +1,35 @@
+package com.saga.model;
+
+/**
+ * All possible states a saga instance can be in.
+ *
+ * <p>Transitions:
+ * <pre>
+ * STARTED
+ *   → PAYMENT_PENDING  (order created, awaiting payment)
+ *   → PAYMENT_FAILED   → COMPENSATING → COMPENSATED / FAILED
+ *   → PAYMENT_SUCCESS
+ *   → INVENTORY_PENDING
+ *   → INVENTORY_FAILED → COMPENSATING → COMPENSATED / FAILED
+ *   → INVENTORY_SUCCESS
+ *   → SHIPPING_PENDING
+ *   → SHIPPING_FAILED  → COMPENSATING → COMPENSATED / FAILED
+ *   → COMPLETED
+ * </pre>
+ */
+public enum SagaState {
+    STARTED,
+    PAYMENT_PENDING,
+    PAYMENT_SUCCESS,
+    PAYMENT_FAILED,
+    INVENTORY_PENDING,
+    INVENTORY_SUCCESS,
+    INVENTORY_FAILED,
+    SHIPPING_PENDING,
+    SHIPPING_SUCCESS,
+    SHIPPING_FAILED,
+    COMPLETED,
+    COMPENSATING,
+    COMPENSATED,
+    FAILED
+}

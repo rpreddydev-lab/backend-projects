@@ -1,0 +1,19 @@
+# inventory-service.yml — overrides for inventory-service only.
+
+spring:
+  datasource:
+    url: jdbc:postgresql://postgres-inventory:5432/inventory
+    username: inventoryuser
+    password: '{cipher}encrypted-inventory-db-password'
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+# These values are injected into @RefreshScope beans in InventoryService.
+# Change them here and POST /actuator/busrefresh → all instances reload instantly.
+inventory:
+  max-reserve-quantity: 200
+  low-stock-threshold: 5

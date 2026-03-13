@@ -1,0 +1,21 @@
+server:
+  port: 8108
+
+spring:
+  application:
+    name: spring-data-elasticsearch
+  elasticsearch:
+    uris: http://localhost:9200
+    username: elastic
+    password: changeme
+    connection-timeout: 5s
+    socket-timeout: 30s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always

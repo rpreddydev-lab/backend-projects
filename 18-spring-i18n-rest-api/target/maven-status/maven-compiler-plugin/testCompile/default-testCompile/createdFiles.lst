@@ -1,0 +1,11 @@
+com/i18n/service/MessageServiceTest$SpanishTests.class
+com/i18n/controller/ProductControllerIntegrationTest.class
+com/i18n/service/MessageServiceTest$FrenchTests.class
+com/i18n/service/MessageServiceTest$GermanTests.class
+com/i18n/service/FormattingServiceTest.class
+com/i18n/service/MessageServiceTest$EnglishTests.class
+com/i18n/SpringI18nApplicationTest.class
+com/i18n/controller/FormattingControllerIntegrationTest.class
+com/i18n/controller/GreetingControllerIntegrationTest.class
+com/i18n/service/MessageServiceTest$ArabicTests.class
+com/i18n/service/MessageServiceTest.class

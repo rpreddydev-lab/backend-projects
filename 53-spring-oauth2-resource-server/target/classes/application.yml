@@ -1,0 +1,40 @@
+server:
+  port: 8125
+
+spring:
+  application:
+    name: spring-oauth2-resource-server
+  datasource:
+    url: jdbc:h2:mem:oauth2db
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Point to your Keycloak/Auth0/custom issuer in production.
+          # In tests we use a self-signed JWT with a test key.
+          issuer-uri: http://localhost:8080/realms/demo
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    com.oauth2: DEBUG
+    org.springframework.security: DEBUG

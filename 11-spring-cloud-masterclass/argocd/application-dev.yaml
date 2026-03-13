@@ -1,0 +1,56 @@
+# =============================================================
+# ArgoCD Application — Dev Environment
+#
+# GitOps Flow:
+#   1. GitLab CI builds image, pushes to ECR, updates image tag in git
+#   2. ArgoCD detects the git change and syncs automatically
+#   3. Kubernetes rolls out the new deployment
+#
+# Install ArgoCD: kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+# =============================================================
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cloud-masterclass-dev
+  namespace: argocd
+  labels:
+    app: cloud-masterclass
+    environment: dev
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io  # deletes k8s resources on app deletion
+spec:
+  project: cloud-masterclass
+
+  # Source — the GitLab repository with k8s manifests
+  source:
+    repoURL: https://gitlab.com/YOUR_GROUP/spring-cloud-masterclass.git
+    targetRevision: HEAD          # always track latest commit on default branch
+    path: k8s/overlays/dev       # Kustomize overlay path
+
+  # Destination — which Kubernetes cluster and namespace
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cloud-masterclass-dev
+
+  # Sync policy — automatic sync on git push
+  syncPolicy:
+    automated:
+      prune: true       # delete resources removed from git
+      selfHeal: true    # revert manual changes to match git
+    syncOptions:
+      - CreateNamespace=true      # create namespace if it doesn't exist
+      - PrunePropagationPolicy=foreground
+      - PruneLast=true
+    retry:
+      limit: 3
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
+
+  # Health assessment
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers:
+        - /spec/replicas  # ignore replica count (managed by HPA)

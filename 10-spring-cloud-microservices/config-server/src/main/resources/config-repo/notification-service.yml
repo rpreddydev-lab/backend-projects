@@ -1,0 +1,15 @@
+# notification-service.yml — overrides for notification-service only.
+
+spring:
+  mail:
+    host: mailhog
+    port: 1025
+    properties:
+      mail.smtp.auth: false
+
+# Change these and busrefresh — subject lines update without restart
+notification:
+  email:
+    from: orders@microservices.example.com
+    order-placed-subject: "✅ Order {orderRef} confirmed — we're on it!"
+    order-cancelled-subject: "❌ Order {orderRef} cancelled — sorry to see you go"

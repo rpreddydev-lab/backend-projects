@@ -1,0 +1,36 @@
+# ============================================================
+# application.yml — shared config for ALL microservices.
+# Served by Config Server to every service unless overridden
+# by a service-specific file (e.g. order-service.yml).
+# ============================================================
+
+# Common Eureka settings
+eureka:
+  client:
+    service-url:
+      defaultZone: http://eurekauser:eurekapass@eureka-server:8761/eureka
+    registry-fetch-interval-seconds: 5
+  instance:
+    prefer-ip-address: true
+    lease-renewal-interval-in-seconds: 10
+
+# Common tracing
+management:
+  tracing:
+    sampling:
+      probability: 1.0
+  zipkin:
+    tracing:
+      endpoint: http://zipkin:9411/api/v2/spans
+
+# Inventory feature flags (hot-reloaded via Cloud Bus)
+inventory:
+  max-reserve-quantity: 100
+  low-stock-threshold: 10
+
+# Notification templates (hot-reloaded via Cloud Bus)
+notification:
+  email:
+    from: noreply@microservices.example.com
+    order-placed-subject: "Your order {orderRef} has been placed!"
+    order-cancelled-subject: "Your order {orderRef} has been cancelled"

@@ -1,0 +1,7 @@
+com/reportmaster/generator/PdfReportGeneratorTest.class
+com/reportmaster/controller/ReportControllerTest.class
+com/reportmaster/generator/CsvReportGeneratorTest.class
+com/reportmaster/ReportIntegrationTest.class
+com/reportmaster/generator/JsonReportGeneratorTest.class
+com/reportmaster/generator/ExcelReportGeneratorTest.class
+com/reportmaster/service/ReportServiceTest.class

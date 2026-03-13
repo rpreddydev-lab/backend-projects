@@ -1,0 +1,21 @@
+# Test profile for Order Service — disables Kafka/Stream connections
+# so the context loads without a running Kafka broker.
+spring:
+  cloud:
+    bus:
+      enabled: false
+    stream:
+      # No output bindings — no Kafka producer attempt
+      bindings: {}
+      kafka:
+        binder:
+          # Use a non-existent broker but set minimal timeouts so it fails fast
+          brokers: localhost:9099
+          configuration:
+            request.timeout.ms: 1000
+            metadata.fetch.timeout.ms: 1000
+  kafka:
+    bootstrap-servers: localhost:9099
+    properties:
+      request.timeout.ms: 1000
+      metadata.max.age.ms: 1000

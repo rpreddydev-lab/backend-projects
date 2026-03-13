@@ -1,0 +1,102 @@
+syntax = "proto3";
+
+package book;
+
+option java_package = "com.grpc.proto";
+option java_outer_classname = "BookProto";
+option java_multiple_files = true;
+
+// ── Messages ──────────────────────────────────────────────────────────────────
+
+message Book {
+  int64  id          = 1;
+  string title       = 2;
+  string author      = 3;
+  string isbn        = 4;
+  double price       = 5;
+  Genre  genre       = 6;
+  bool   available   = 7;
+}
+
+message GetBookRequest {
+  int64 id = 1;
+}
+
+message CreateBookRequest {
+  string title  = 1;
+  string author = 2;
+  string isbn   = 3;
+  double price  = 4;
+  Genre  genre  = 5;
+}
+
+message UpdateBookRequest {
+  int64  id     = 1;
+  string title  = 2;
+  string author = 3;
+  double price  = 4;
+}
+
+message DeleteBookRequest {
+  int64 id = 1;
+}
+
+message DeleteBookResponse {
+  bool    success = 1;
+  string  message = 2;
+}
+
+message ListBooksRequest {
+  Genre  genre     = 1;  // optional filter; UNKNOWN = all genres
+  int32  page_size = 2;  // max books to stream
+}
+
+message CreateBooksResponse {
+  int32  created_count = 1;
+  string message       = 2;
+}
+
+message BookChatMessage {
+  string user    = 1;
+  string message = 2;
+}
+
+message SearchBooksRequest {
+  string query = 1;
+}
+
+// ── Enums ─────────────────────────────────────────────────────────────────────
+
+enum Genre {
+  UNKNOWN   = 0;
+  FICTION   = 1;
+  NON_FICTION = 2;
+  SCIENCE   = 3;
+  TECHNOLOGY = 4;
+  HISTORY   = 5;
+}
+
+// ── Service ───────────────────────────────────────────────────────────────────
+
+service BookService {
+  // Unary: get a single book by ID
+  rpc GetBook (GetBookRequest) returns (Book);
+
+  // Unary: create a book
+  rpc CreateBook (CreateBookRequest) returns (Book);
+
+  // Unary: update a book
+  rpc UpdateBook (UpdateBookRequest) returns (Book);
+
+  // Unary: delete a book
+  rpc DeleteBook (DeleteBookRequest) returns (DeleteBookResponse);
+
+  // Server-streaming: stream all books matching a filter
+  rpc ListBooks (ListBooksRequest) returns (stream Book);
+
+  // Client-streaming: send many books, get a summary back
+  rpc CreateBooks (stream CreateBookRequest) returns (CreateBooksResponse);
+
+  // Bidirectional streaming: chat-style interaction
+  rpc BookChat (stream BookChatMessage) returns (stream BookChatMessage);
+}

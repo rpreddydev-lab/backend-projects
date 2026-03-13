@@ -1,0 +1,154 @@
+version: "3.9"
+
+# ─────────────────────────────────────────────────────────────
+# Spring Redis Masterclass — Docker Compose
+#
+# Services:
+#   redis-standalone  — single-node Redis 7.2 (primary dev target)
+#   redis-replica     — async replica (demonstrates replication)
+#   redis-sentinel1/2/3 — Sentinel cluster for HA failover demo
+#   redis-insight     — GUI browser (port 8001)
+#   prometheus        — metrics scrape
+#   grafana           — dashboards
+# ─────────────────────────────────────────────────────────────
+
+services:
+
+  # ── Standalone (primary) ────────────────────────────────────
+  redis:
+    image: redis:7.2-alpine
+    container_name: redis-standalone
+    ports:
+      - "6379:6379"
+    command: >
+      redis-server
+      --requirepass redispass
+      --maxmemory 256mb
+      --maxmemory-policy allkeys-lru
+      --save 60 1
+      --appendonly yes
+      --appendfsync everysec
+      --loglevel notice
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "redispass", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - redis-net
+
+  # ── Replica (read-replica replication demo) ─────────────────
+  redis-replica:
+    image: redis:7.2-alpine
+    container_name: redis-replica
+    ports:
+      - "6380:6379"
+    command: >
+      redis-server
+      --replicaof redis 6379
+      --requirepass redispass
+      --masterauth redispass
+      --replica-read-only yes
+      --loglevel notice
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - redis-net
+
+  # ── Sentinels ───────────────────────────────────────────────
+  sentinel1:
+    image: redis:7.2-alpine
+    container_name: redis-sentinel1
+    ports:
+      - "26379:26379"
+    command: >
+      redis-sentinel /etc/redis/sentinel.conf
+    volumes:
+      - ./docker/sentinel.conf:/etc/redis/sentinel.conf
+    depends_on:
+      - redis
+      - redis-replica
+    networks:
+      - redis-net
+
+  sentinel2:
+    image: redis:7.2-alpine
+    container_name: redis-sentinel2
+    ports:
+      - "26380:26379"
+    command: >
+      redis-sentinel /etc/redis/sentinel.conf
+    volumes:
+      - ./docker/sentinel.conf:/etc/redis/sentinel.conf
+    depends_on:
+      - redis
+      - redis-replica
+    networks:
+      - redis-net
+
+  sentinel3:
+    image: redis:7.2-alpine
+    container_name: redis-sentinel3
+    ports:
+      - "26381:26379"
+    command: >
+      redis-sentinel /etc/redis/sentinel.conf
+    volumes:
+      - ./docker/sentinel.conf:/etc/redis/sentinel.conf
+    depends_on:
+      - redis
+      - redis-replica
+    networks:
+      - redis-net
+
+  # ── Redis Insight (GUI) ─────────────────────────────────────
+  redis-insight:
+    image: redis/redisinsight:latest
+    container_name: redis-insight
+    ports:
+      - "8001:5540"
+    depends_on:
+      - redis
+    networks:
+      - redis-net
+
+  # ── Prometheus ──────────────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus-redis
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./docker/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    networks:
+      - redis-net
+
+  # ── Grafana ─────────────────────────────────────────────────
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana-redis
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./docker/grafana-datasources.yml:/etc/grafana/provisioning/datasources/ds.yml
+    depends_on:
+      - prometheus
+    networks:
+      - redis-net
+
+volumes:
+  redis_data:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  redis-net:
+    driver: bridge

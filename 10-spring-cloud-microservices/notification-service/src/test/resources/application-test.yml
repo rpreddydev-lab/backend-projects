@@ -1,0 +1,17 @@
+# Test profile for Notification Service — disables Kafka/Stream
+# so the context loads without a running Kafka broker.
+spring:
+  cloud:
+    bus:
+      enabled: false
+    # Clear function definition so no Stream bindings are created
+    function:
+      definition: ""
+    stream:
+      bindings: {}
+      kafka:
+        binder:
+          brokers: localhost:9099
+          auto-create-topics: false
+  kafka:
+    bootstrap-servers: localhost:9099

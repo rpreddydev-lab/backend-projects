@@ -1,0 +1,89 @@
+server:
+  port: 8888
+
+spring:
+  application:
+    name: config-server
+
+  # ── Config Server backend ──────────────────────────────────────────────────
+  cloud:
+    config:
+      server:
+        # Serve config from local filesystem (classpath:config-repo).
+        # In production, point this at a real git remote:
+        #   git.uri: https://github.com/your-org/config-repo
+        #   git.clone-on-start: true
+        native:
+          search-locations: classpath:/config-repo
+        # Fall back to native if git clone fails
+        default-label: main
+      # Symmetric encryption key — all {cipher}... values in config files are
+      # decrypted transparently before being served to clients.
+      # In production: use ENCRYPT_KEY env var or a Vault backend.
+      encrypt:
+        key: ${ENCRYPT_KEY:my-very-secret-encrypt-key-32ch}
+
+    # ── Spring Cloud Bus ────────────────────────────────────────────────────
+    # POST /actuator/busrefresh on the config-server broadcasts a RefreshRemoteApplicationEvent
+    # to ALL connected microservice instances simultaneously.
+    bus:
+      enabled: true
+      refresh:
+        enabled: true
+      env:
+        enabled: true
+
+    # ── Stream Kafka binder (Cloud Bus transport) ───────────────────────────
+    stream:
+      kafka:
+        binder:
+          brokers: ${KAFKA_BROKERS:localhost:9092}
+      bindings:
+        springCloudBusInput:
+          destination: spring-cloud-bus
+          group: config-server
+        springCloudBusOutput:
+          destination: spring-cloud-bus
+
+  # ── Security: protect /encrypt, /decrypt and config endpoints ──────────────
+  security:
+    user:
+      name: ${CONFIG_SERVER_USER:configuser}
+      password: ${CONFIG_SERVER_PASSWORD:configpass}
+
+  # ── Kafka (used by Cloud Bus above) ────────────────────────────────────────
+  kafka:
+    bootstrap-servers: ${KAFKA_BROKERS:localhost:9092}
+
+# ── Eureka client (config-server registers itself) ─────────────────────────
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka}
+    fetch-registry: true
+    register-with-eureka: true
+  instance:
+    prefer-ip-address: true
+    lease-renewal-interval-in-seconds: 10
+    lease-expiration-duration-in-seconds: 30
+
+# ── Actuator ───────────────────────────────────────────────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,refresh,busrefresh,env,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  tracing:
+    sampling:
+      probability: 1.0
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_URL:http://localhost:9411}/api/v2/spans
+
+logging:
+  level:
+    org.springframework.cloud.config: DEBUG
+    org.springframework.cloud.bus: DEBUG

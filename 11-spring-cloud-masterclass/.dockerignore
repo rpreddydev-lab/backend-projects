@@ -1,0 +1,15 @@
+target/
+.git/
+.gitignore
+*.md
+k8s/
+terraform/
+argocd/
+scripts/
+docker/
+.idea/
+.vscode/
+*.log
+.env
+.env.*
+.DS_Store

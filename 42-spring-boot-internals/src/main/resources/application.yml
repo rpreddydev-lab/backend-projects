@@ -1,0 +1,39 @@
+server:
+  port: 8114
+
+spring:
+  application:
+    name: spring-boot-internals
+  datasource:
+    url: jdbc:h2:mem:internalsdb
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  endpoint:
+    health:
+      show-details: always
+
+# App-level @ConfigurationProperties (prefix = "app")
+app:
+  name: spring-boot-internals
+  max-retry: 3
+  greeting:
+    enabled: true
+    prefix: "Hello"
+    suffix: "!"
+  feature:
+    cache: false

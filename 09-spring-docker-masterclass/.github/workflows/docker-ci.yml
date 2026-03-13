@@ -1,0 +1,177 @@
+# =============================================================
+#  .github/workflows/docker-ci.yml  –  CI/CD Pipeline
+#
+#  Docker concepts covered:
+#    1. Build and push Docker image to GitHub Container Registry (GHCR)
+#    2. Multi-platform builds (amd64 + arm64) via buildx
+#    3. Layer caching with GitHub Actions cache
+#    4. Docker image scanning (Trivy)
+#    5. Run Testcontainers-based tests in CI (Docker-in-Docker)
+#    6. Semantic image tagging (branch, SHA, semver)
+#    7. Jib build (no Docker daemon needed)
+# =============================================================
+
+name: Docker CI/CD
+
+on:
+  push:
+    branches: [main, develop]
+    tags: ['v*.*.*']
+  pull_request:
+    branches: [main]
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository_owner }}/docker-masterclass
+
+jobs:
+
+  # ─────────────────────────────────────────────────────────
+  # JOB 1: Run tests (Testcontainers needs Docker)
+  # ─────────────────────────────────────────────────────────
+  test:
+    name: Run Integration Tests (Testcontainers)
+    runs-on: ubuntu-latest
+    # Docker daemon is available on ubuntu-latest runners
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Run Tests
+        run: mvn test -pl spring-docker-masterclass
+        # DOCKER_HOST is already set on ubuntu-latest
+        # Testcontainers will find the Docker daemon automatically
+
+      - name: Upload test reports
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-reports
+          path: spring-docker-masterclass/target/surefire-reports/
+
+  # ─────────────────────────────────────────────────────────
+  # JOB 2: Build & push Docker image
+  # ─────────────────────────────────────────────────────────
+  build-and-push:
+    name: Build & Push Docker Image
+    runs-on: ubuntu-latest
+    needs: test
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      # Docker Buildx for multi-platform builds (amd64 + arm64)
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # Login to GitHub Container Registry
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Generate image tags: branch name, commit SHA, semver
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,prefix=sha-
+
+      # Build and push multi-platform image with layer caching
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./spring-docker-masterclass
+          file: ./spring-docker-masterclass/Dockerfile
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          platforms: linux/amd64,linux/arm64
+          # GitHub Actions cache for Docker layers
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            APP_VERSION=${{ github.ref_name }}
+
+  # ─────────────────────────────────────────────────────────
+  # JOB 3: Scan image for vulnerabilities (Trivy)
+  # ─────────────────────────────────────────────────────────
+  security-scan:
+    name: Security Scan (Trivy)
+    runs-on: ubuntu-latest
+    needs: build-and-push
+    if: github.event_name != 'pull_request'
+
+    steps:
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:sha-${{ github.sha }}
+          format: 'sarif'
+          output: 'trivy-results.sarif'
+          severity: 'CRITICAL,HIGH'
+
+      - name: Upload Trivy results to GitHub Security tab
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: 'trivy-results.sarif'
+
+  # ─────────────────────────────────────────────────────────
+  # JOB 4: Build image with Jib (no Docker daemon needed)
+  # ─────────────────────────────────────────────────────────
+  jib-build:
+    name: Build with Jib (daemon-less)
+    runs-on: ubuntu-latest
+    needs: test
+    if: github.event_name != 'pull_request'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Jib pushes directly to the registry WITHOUT a Docker daemon
+      - name: Build and push with Jib
+        working-directory: spring-docker-masterclass
+        run: |
+          mvn -pl . jib:build \
+            -Ddocker.image.name=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-jib \
+            -Ddocker.image.tag=${{ github.sha }} \
+            -DskipTests

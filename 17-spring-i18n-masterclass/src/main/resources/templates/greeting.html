@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:lang="${locale.language}"
+      th:dir="${rtl ? 'rtl' : 'ltr'}">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title th:text="#{greeting.pageTitle}">Greeting Page</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: system-ui, -apple-system, sans-serif; background: #f8f9fa; color: #212529; line-height: 1.6; }
+        nav { background: #1a73e8; padding: .75rem 2rem; display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; }
+        nav .brand { color: #fff; font-weight: 700; font-size: 1.1rem; text-decoration: none; }
+        nav a { color: rgba(255,255,255,.85); text-decoration: none; font-size: .95rem; }
+        nav a:hover { color: #fff; }
+        nav .locale-switcher { margin-inline-start: auto; display: flex; gap: .5rem; align-items: center; }
+        nav .locale-switcher a { background: rgba(255,255,255,.15); color: #fff; padding: .25rem .6rem; border-radius: 4px; font-size: .85rem; text-decoration: none; }
+        nav .locale-switcher a:hover { background: rgba(255,255,255,.3); }
+        main { max-width: 700px; margin: 2rem auto; padding: 0 1rem; }
+        h1 { font-size: 1.8rem; color: #1a73e8; margin-bottom: 1rem; }
+        .greeting-card {
+            background: #fff;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 1.5rem 2rem;
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .greeting-card .label { font-size: .85rem; color: #888; text-transform: uppercase; letter-spacing: .05em; }
+        .greeting-card .value { font-size: 1.15rem; font-weight: 600; color: #333; margin-top: .25rem; }
+        .locale-badge { display: inline-block; background: #e8f0fe; color: #1a73e8; padding: .3rem .75rem; border-radius: 20px; font-size: .9rem; font-weight: 600; }
+        [dir="rtl"] nav { flex-direction: row-reverse; }
+        [dir="rtl"] nav .locale-switcher { margin-inline-start: unset; margin-inline-end: auto; }
+        [dir="rtl"] .greeting-card { flex-direction: row-reverse; }
+    </style>
+</head>
+<body>
+
+<nav>
+    <a class="brand" th:href="@{/}" th:text="#{app.name}">Spring i18n</a>
+    <a th:href="@{/}"           th:text="#{nav.home}">Home</a>
+    <a th:href="@{/greeting}"   th:text="#{nav.greeting}">Greeting</a>
+    <a th:href="@{/formatting}" th:text="#{nav.formatting}">Formatting</a>
+    <div class="locale-switcher">
+        <span style="color:rgba(255,255,255,.7);font-size:.85rem" th:text="#{app.language}">Language:</span>
+        <a th:href="@{/greeting(lang=en)}">EN</a>
+        <a th:href="@{/greeting(lang=fr)}">FR</a>
+        <a th:href="@{/greeting(lang=de)}">DE</a>
+        <a th:href="@{/greeting(lang=es)}">ES</a>
+        <a th:href="@{/greeting(lang=ar)}">AR</a>
+    </div>
+</nav>
+
+<main>
+    <h1 th:text="#{greeting.pageTitle}">Greeting Page</h1>
+
+    <p>
+        <span class="locale-badge" th:text="${locale.displayName}">English</span>
+        &nbsp;
+        <span class="locale-badge" th:text="${locale.toLanguageTag()}">en</span>
+        <th:block th:if="${rtl}">
+            &nbsp;<span class="locale-badge" style="background:#fff3cd;color:#856404">RTL ↩</span>
+        </th:block>
+    </p>
+
+    <br/>
+
+    <div class="greeting-card">
+        <div>
+            <div class="label" th:text="#{greeting.hello}">Hello</div>
+            <div class="value" th:text="${hello}">Hello</div>
+        </div>
+    </div>
+
+    <div class="greeting-card">
+        <div>
+            <div class="label">greeting.welcome</div>
+            <div class="value" th:text="${welcome}">Welcome, Alice!</div>
+        </div>
+    </div>
+
+    <div class="greeting-card">
+        <div>
+            <div class="label">greeting.morning</div>
+            <div class="value" th:text="${morning}">Good morning, Alice!</div>
+        </div>
+    </div>
+
+    <div class="greeting-card">
+        <div>
+            <div class="label">greeting.afternoon</div>
+            <div class="value" th:text="${afternoon}">Good afternoon, Alice!</div>
+        </div>
+    </div>
+
+    <div class="greeting-card">
+        <div>
+            <div class="label">greeting.evening</div>
+            <div class="value" th:text="${evening}">Good evening, Alice!</div>
+        </div>
+    </div>
+
+    <!-- Thymeleaf #{...} expressions for direct template resolution -->
+    <h2 style="margin-top:2rem;margin-bottom:.75rem;color:#444">
+        Thymeleaf <code>#{...}</code> expressions
+    </h2>
+    <div class="greeting-card">
+        <div>
+            <div class="label">#{greeting.welcome} with inline param</div>
+            <div class="value" th:text="#{greeting.welcome('Thymeleaf')}">Welcome, Thymeleaf!</div>
+        </div>
+    </div>
+</main>
+</body>
+</html>

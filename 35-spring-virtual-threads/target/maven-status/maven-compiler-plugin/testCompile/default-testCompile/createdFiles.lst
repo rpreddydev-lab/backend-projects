@@ -1,0 +1,8 @@
+com/virtualthreads/api/TaskControllerTest.class
+com/virtualthreads/service/PinningDemoServiceTest.class
+com/virtualthreads/service/StructuredConcurrencyServiceTest.class
+com/virtualthreads/service/AsyncDemoServiceTest.class
+com/virtualthreads/config/VirtualThreadConfigTest.class
+com/virtualthreads/SpringVirtualThreadsApplicationTests.class
+com/virtualthreads/service/ConcurrencyDemoServiceTest.class
+com/virtualthreads/service/TaskServiceTest.class

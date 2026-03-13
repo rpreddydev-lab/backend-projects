@@ -1,0 +1,35 @@
+---
+# =============================================================
+# ConfigMap — non-sensitive configuration
+# Sensitive values (passwords, keys) go in Secret, not here.
+# =============================================================
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cloud-masterclass-config
+  namespace: cloud-masterclass
+  labels:
+    app: cloud-masterclass
+data:
+  # Spring Boot profile
+  SPRING_PROFILES_ACTIVE: "aws"
+
+  # AWS configuration
+  AWS_REGION: "us-east-1"
+
+  # JVM settings for containers
+  JAVA_OPTS: >-
+    -XX:+UseContainerSupport
+    -XX:MaxRAMPercentage=75.0
+    -XX:+ExitOnOutOfMemoryError
+    -Djava.security.egd=file:/dev/./urandom
+
+  # Kafka (MSK) — bootstrap servers from MSK console
+  # Override per environment in overlays/
+  MSK_BOOTSTRAP_SERVERS: "PLACEHOLDER_MSK_BOOTSTRAP_SERVERS"
+
+  # Redis (ElastiCache) — cluster endpoint
+  REDIS_HOST: "PLACEHOLDER_ELASTICACHE_ENDPOINT"
+
+  # Scheduling
+  SCHEDULING_STUCK_ORDERS_CHECK_MS: "300000"

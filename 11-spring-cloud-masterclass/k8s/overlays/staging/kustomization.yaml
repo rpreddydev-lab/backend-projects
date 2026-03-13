@@ -1,0 +1,51 @@
+# =============================================================
+# Staging Overlay — production-like, 2 replicas, staging endpoints
+# =============================================================
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: cloud-masterclass-staging
+
+resources:
+  - ../../base
+
+namePrefix: staging-
+
+commonLabels:
+  environment: staging
+
+patches:
+  - target:
+      kind: Deployment
+      name: cloud-masterclass
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 2
+      - op: replace
+        path: /spec/template/spec/containers/0/image
+        value: cloud-masterclass:staging
+
+  - target:
+      kind: ServiceAccount
+      name: cloud-masterclass-sa
+    patch: |-
+      - op: replace
+        path: /metadata/annotations/eks.amazonaws.com~1role-arn
+        value: "arn:aws:iam::ACCOUNT_ID:role/cloud-masterclass-staging-irsa"
+
+  - target:
+      kind: Ingress
+      name: cloud-masterclass
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: "staging-api.cloud-masterclass.example.com"
+
+configMapGenerator:
+  - name: cloud-masterclass-config
+    behavior: merge
+    literals:
+      - SPRING_PROFILES_ACTIVE=aws
+      - MSK_BOOTSTRAP_SERVERS=STAGING_MSK_BOOTSTRAP_SERVERS
+      - REDIS_HOST=staging-elasticache.abc123.ng.0001.use1.cache.amazonaws.com

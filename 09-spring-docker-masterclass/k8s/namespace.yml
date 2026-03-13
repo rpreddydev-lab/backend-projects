@@ -1,0 +1,9 @@
+# =============================================================
+#  k8s/namespace.yml
+# =============================================================
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: docker-masterclass
+  labels:
+    app: docker-masterclass

@@ -1,0 +1,6 @@
+com/gateway/JwtFilterTest.class
+com/gateway/FallbackTest.class
+com/gateway/GatewayRoutingTest.class
+com/gateway/JwtTestHelper.class
+com/gateway/GlobalFilterTest.class
+com/gateway/SpringApiGatewayApplicationTests.class

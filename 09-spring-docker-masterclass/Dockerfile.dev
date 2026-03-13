@@ -1,0 +1,42 @@
+# =============================================================
+#  Dockerfile.dev  –  Development image with spring-boot:run
+#
+#  Docker concept: Bind-mount the source code into the container
+#  so that changes on the host are immediately reflected inside
+#  the container without rebuilding the image.
+#
+#  Build & run:
+#    docker build -f Dockerfile.dev -t docker-masterclass:dev .
+#    docker run --rm -p 8080:8080 -p 5005:5005 \
+#      -v $(pwd)/src:/workspace/src \
+#      -v $(pwd)/pom.xml:/workspace/pom.xml \
+#      -v $HOME/.m2:/root/.m2 \          ← reuse host Maven cache
+#      -e SPRING_PROFILES_ACTIVE=local \
+#      docker-masterclass:dev
+#
+#  Or simply use docker-compose.override.yml which sets
+#  JAVA_OPTS to include the JDWP debug agent.
+# =============================================================
+
+FROM eclipse-temurin:21-jdk-alpine AS dev
+
+RUN apk add --no-cache maven
+
+WORKDIR /workspace
+
+# Pre-warm the Maven dependency cache using only pom.xml
+# This layer is cached as long as pom.xml doesn't change
+COPY pom.xml .
+RUN mvn dependency:go-offline -q
+
+# The actual source is bind-mounted at runtime (see docker run -v above)
+# so this COPY is only a fallback for standalone `docker build` usage
+COPY src/ src/
+
+EXPOSE 8080 5005
+
+ENV SPRING_PROFILES_ACTIVE=local \
+    JAVA_OPTS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 \
+               -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005"
+
+ENTRYPOINT ["sh", "-c", "mvn spring-boot:run -Dspring-boot.run.jvmArguments=\"$JAVA_OPTS\""]

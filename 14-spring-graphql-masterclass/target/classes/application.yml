@@ -1,0 +1,23 @@
+server:
+  port: 8091
+
+spring:
+  application:
+    name: spring-graphql-masterclass
+  datasource:
+    url: jdbc:h2:mem:graphqldb;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+  graphql:
+    graphiql:
+      enabled: true
+    path: /graphql
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

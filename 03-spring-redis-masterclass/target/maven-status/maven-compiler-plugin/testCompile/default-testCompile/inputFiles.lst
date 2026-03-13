@@ -1,0 +1,5 @@
+/Users/raygapu/purushotham/projects/03-spring-redis-masterclass/src/test/java/com/redis/masterclass/BaseIntegrationTest.java
+/Users/raygapu/purushotham/projects/03-spring-redis-masterclass/src/test/java/com/redis/masterclass/service/ProductCacheServiceTest.java
+/Users/raygapu/purushotham/projects/03-spring-redis-masterclass/src/test/java/com/redis/masterclass/service/LeaderboardServiceTest.java
+/Users/raygapu/purushotham/projects/03-spring-redis-masterclass/src/test/java/com/redis/masterclass/integration/RateLimiterIntegrationTest.java
+/Users/raygapu/purushotham/projects/03-spring-redis-masterclass/src/test/java/com/redis/masterclass/integration/RedisIntegrationTest.java

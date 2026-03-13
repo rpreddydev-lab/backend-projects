@@ -1,0 +1,355 @@
+version: '3.9'
+
+# ============================================================
+# Spring Cloud Microservices — full local stack
+#
+# Start order:
+#   1. Infrastructure (kafka, zookeeper, postgres-*, redis, zipkin, mailhog)
+#   2. config-server  (waits for kafka)
+#   3. eureka-server  (waits for config-server)
+#   4. api-gateway + order-service + inventory-service + notification-service
+#
+# Usage:
+#   docker compose up -d
+#   docker compose logs -f order-service
+#   docker compose down -v   # remove volumes too
+# ============================================================
+
+networks:
+  microservices-net:
+    driver: bridge
+
+volumes:
+  postgres-order-data:
+  postgres-inventory-data:
+  prometheus-data:
+  grafana-data:
+  zookeeper-data:
+  kafka-data:
+
+services:
+
+  # ────────────────────────────────────────────────────────────────────────
+  # Infrastructure
+  # ────────────────────────────────────────────────────────────────────────
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.6.0
+    container_name: zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    volumes:
+      - zookeeper-data:/var/lib/zookeeper/data
+    networks:
+      - microservices-net
+    healthcheck:
+      test: ["CMD", "echo", "ruok", "|", "nc", "localhost", "2181"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  kafka:
+    image: confluentinc/cp-kafka:7.6.0
+    container_name: kafka
+    depends_on:
+      zookeeper:
+        condition: service_healthy
+    ports:
+      - "9092:9092"      # accessible from host for local testing
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'true'
+      KAFKA_LOG_RETENTION_HOURS: 24
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    networks:
+      - microservices-net
+    healthcheck:
+      test: ["CMD", "kafka-broker-api-versions", "--bootstrap-server", "localhost:29092"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: kafka-ui
+    depends_on:
+      kafka:
+        condition: service_healthy
+    ports:
+      - "9090:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+    networks:
+      - microservices-net
+
+  postgres-order:
+    image: postgres:16-alpine
+    container_name: postgres-order
+    environment:
+      POSTGRES_DB: orders
+      POSTGRES_USER: orderuser
+      POSTGRES_PASSWORD: orderpass
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-order-data:/var/lib/postgresql/data
+    networks:
+      - microservices-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U orderuser -d orders"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  postgres-inventory:
+    image: postgres:16-alpine
+    container_name: postgres-inventory
+    environment:
+      POSTGRES_DB: inventory
+      POSTGRES_USER: inventoryuser
+      POSTGRES_PASSWORD: inventorypass
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres-inventory-data:/var/lib/postgresql/data
+    networks:
+      - microservices-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U inventoryuser -d inventory"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    ports:
+      - "6379:6379"
+    command: redis-server --save 60 1 --loglevel warning
+    networks:
+      - microservices-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  zipkin:
+    image: openzipkin/zipkin:3
+    container_name: zipkin
+    ports:
+      - "9411:9411"
+    networks:
+      - microservices-net
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9411/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: mailhog
+    ports:
+      - "1025:1025"   # SMTP
+      - "8025:8025"   # Web UI — view emails at http://localhost:8025
+    networks:
+      - microservices-net
+
+  prometheus:
+    image: prom/prometheus:v2.50.1
+    container_name: prometheus
+    ports:
+      - "9091:9090"
+    volumes:
+      - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+    networks:
+      - microservices-net
+
+  grafana:
+    image: grafana/grafana:10.3.3
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_SECURITY_ADMIN_USER: admin
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning
+    depends_on:
+      - prometheus
+    networks:
+      - microservices-net
+
+  # ────────────────────────────────────────────────────────────────────────
+  # Spring Cloud Services
+  # ────────────────────────────────────────────────────────────────────────
+
+  config-server:
+    build:
+      context: ./config-server
+      dockerfile: ../Dockerfile
+      args:
+        JAR_FILE: config-server-1.0.0.jar
+    container_name: config-server
+    ports:
+      - "8888:8888"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      KAFKA_BROKERS: kafka:29092
+      ENCRYPT_KEY: ${ENCRYPT_KEY:-my-very-secret-encrypt-key-32ch}
+      CONFIG_SERVER_USER: configuser
+      CONFIG_SERVER_PASSWORD: configpass
+      ZIPKIN_URL: http://zipkin:9411
+    depends_on:
+      kafka:
+        condition: service_healthy
+    networks:
+      - microservices-net
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider",
+             "http://configuser:configpass@localhost:8888/actuator/health"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+
+  eureka-server:
+    build:
+      context: ./eureka-server
+      dockerfile: ../Dockerfile
+      args:
+        JAR_FILE: eureka-server-1.0.0.jar
+    container_name: eureka-server
+    ports:
+      - "8761:8761"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      CONFIG_SERVER_URI: http://configuser:configpass@config-server:8888
+      EUREKA_USER: eurekauser
+      EUREKA_PASSWORD: eurekapass
+      EUREKA_HOSTNAME: eureka-server
+      ZIPKIN_URL: http://zipkin:9411
+    depends_on:
+      config-server:
+        condition: service_healthy
+    networks:
+      - microservices-net
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider",
+             "http://eurekauser:eurekapass@localhost:8761/actuator/health"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+
+  api-gateway:
+    build:
+      context: ./api-gateway
+      dockerfile: ../Dockerfile
+      args:
+        JAR_FILE: api-gateway-1.0.0.jar
+    container_name: api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      CONFIG_SERVER_URI: http://configuser:configpass@config-server:8888
+      EUREKA_URI: http://eurekauser:eurekapass@eureka-server:8761/eureka
+      REDIS_HOST: redis
+      KAFKA_BROKERS: kafka:29092
+      JWT_SECRET: ${JWT_SECRET:-my-very-secret-jwt-key-for-development-only-change-in-prod}
+      ZIPKIN_URL: http://zipkin:9411
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - microservices-net
+
+  order-service:
+    build:
+      context: ./order-service
+      dockerfile: ../Dockerfile
+      args:
+        JAR_FILE: order-service-1.0.0.jar
+    container_name: order-service
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      CONFIG_SERVER_URI: http://configuser:configpass@config-server:8888
+      EUREKA_URI: http://eurekauser:eurekapass@eureka-server:8761/eureka
+      KAFKA_BROKERS: kafka:29092
+      ZIPKIN_URL: http://zipkin:9411
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      postgres-order:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - microservices-net
+
+  inventory-service:
+    build:
+      context: ./inventory-service
+      dockerfile: ../Dockerfile
+      args:
+        JAR_FILE: inventory-service-1.0.0.jar
+    container_name: inventory-service
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      CONFIG_SERVER_URI: http://configuser:configpass@config-server:8888
+      EUREKA_URI: http://eurekauser:eurekapass@eureka-server:8761/eureka
+      KAFKA_BROKERS: kafka:29092
+      ZIPKIN_URL: http://zipkin:9411
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      postgres-inventory:
+        condition: service_healthy
+    networks:
+      - microservices-net
+
+  notification-service:
+    build:
+      context: ./notification-service
+      dockerfile: ../Dockerfile
+      args:
+        JAR_FILE: notification-service-1.0.0.jar
+    container_name: notification-service
+    ports:
+      - "8083:8083"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      CONFIG_SERVER_URI: http://configuser:configpass@config-server:8888
+      EUREKA_URI: http://eurekauser:eurekapass@eureka-server:8761/eureka
+      KAFKA_BROKERS: kafka:29092
+      MAIL_HOST: mailhog
+      MAIL_PORT: 1025
+      ZIPKIN_URL: http://zipkin:9411
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      mailhog:
+        condition: service_started
+    networks:
+      - microservices-net

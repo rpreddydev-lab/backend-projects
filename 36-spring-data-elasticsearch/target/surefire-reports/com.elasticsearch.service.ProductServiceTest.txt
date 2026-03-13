@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.elasticsearch.service.ProductServiceTest
+-------------------------------------------------------------------------------
+Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 30.49 s -- in com.elasticsearch.service.ProductServiceTest

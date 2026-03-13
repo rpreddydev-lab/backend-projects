@@ -1,0 +1,19 @@
+apiVersion: v2
+name: cloud-masterclass
+description: |
+  Spring Boot application demonstrating production-grade AWS, Kafka, Redis,
+  and Kubernetes patterns. Covers S3, SQS, SNS, MSK, EKS, IRSA, HPA, PDB.
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+home: https://gitlab.com/your-org/spring-cloud-masterclass
+sources:
+  - https://gitlab.com/your-org/spring-cloud-masterclass
+maintainers:
+  - name: Platform Team
+keywords:
+  - spring-boot
+  - aws
+  - kafka
+  - redis
+  - kubernetes

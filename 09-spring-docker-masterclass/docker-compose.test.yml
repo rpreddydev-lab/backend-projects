@@ -1,0 +1,45 @@
+# =============================================================
+#  docker-compose.test.yml
+#
+#  Docker concept: Dedicated compose file for CI test runs.
+#  - Starts only the infrastructure containers (postgres + redis)
+#  - Does NOT build/run the app – tests run on the host with
+#    Testcontainers pointing at these containers (or Testcontainers
+#    starts its own containers if this file is not used).
+#
+#  Usage in CI:
+#    docker compose -f docker-compose.test.yml up -d
+#    mvn test
+#    docker compose -f docker-compose.test.yml down -v
+# =============================================================
+
+services:
+
+  postgres-test:
+    image: postgres:16-alpine
+    container_name: masterclass-postgres-test
+    environment:
+      POSTGRES_DB: testdb
+      POSTGRES_USER: testuser
+      POSTGRES_PASSWORD: testpassword
+    ports:
+      - "5433:5432"    # different host port to avoid conflict with dev stack
+    tmpfs:
+      - /var/lib/postgresql/data   # tmpfs = in-memory, fastest for tests, auto-cleaned
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U testuser -d testdb"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  redis-test:
+    image: redis:7-alpine
+    container_name: masterclass-redis-test
+    ports:
+      - "6380:6379"    # different host port to avoid conflict with dev stack
+    tmpfs:
+      - /data          # in-memory – no persistence needed in tests
+
+networks:
+  default:
+    name: masterclass-test-network

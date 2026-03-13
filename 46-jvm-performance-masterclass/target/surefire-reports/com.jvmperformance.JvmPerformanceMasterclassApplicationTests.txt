@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.jvmperformance.JvmPerformanceMasterclassApplicationTests
+-------------------------------------------------------------------------------
+Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.670 s -- in com.jvmperformance.JvmPerformanceMasterclassApplicationTests

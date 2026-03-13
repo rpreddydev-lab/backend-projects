@@ -1,0 +1,14 @@
+com/restbestpractices/mapper/ProductMapper.class
+com/restbestpractices/controller/v2/ProductControllerV2.class
+com/restbestpractices/SpringRestBestPracticesApplication.class
+com/restbestpractices/entity/Product.class
+com/restbestpractices/repository/ProductRepository.class
+com/restbestpractices/dto/ProductDto.class
+com/restbestpractices/mapper/ProductMapperImpl.class
+com/restbestpractices/dto/ProductDto$ProductDtoBuilder.class
+com/restbestpractices/entity/Product$ProductBuilder.class
+com/restbestpractices/controller/v1/ProductControllerV1.class
+com/restbestpractices/idempotency/IdempotencyStore.class
+com/restbestpractices/exception/ResourceNotFoundException.class
+com/restbestpractices/service/ProductService.class
+com/restbestpractices/exception/GlobalExceptionHandler.class

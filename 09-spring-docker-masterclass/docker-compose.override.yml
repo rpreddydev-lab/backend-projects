@@ -1,0 +1,36 @@
+# =============================================================
+#  docker-compose.override.yml
+#  Auto-merged with docker-compose.yml for LOCAL DEVELOPMENT.
+#
+#  Docker concept: Override files are automatically applied by
+#  `docker compose up`. They let you add dev-only config
+#  (hot-reload, debug ports, relaxed security) without touching
+#  the base compose file that's shared across environments.
+#
+#  NOT committed to git if it contains secrets – add to .gitignore
+# =============================================================
+
+services:
+
+  app:
+    # Enable remote JVM debugging on port 5005 (dev only)
+    environment:
+      JAVA_OPTS: >-
+        -XX:+UseContainerSupport
+        -XX:MaxRAMPercentage=75.0
+        -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005
+        -Djava.security.egd=file:/dev/./urandom
+    ports:
+      - "8080:8080"
+      - "5005:5005"      # JVM debug port – connect your IDE here
+
+  postgres:
+    # Verbose logging in dev
+    command: >
+      postgres
+      -c log_statement=all
+      -c log_min_duration_statement=100
+
+  redis:
+    # No password in dev for simplicity
+    command: redis-server --save 60 1 --loglevel verbose

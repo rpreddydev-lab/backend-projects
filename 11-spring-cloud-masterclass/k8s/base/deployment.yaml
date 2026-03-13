@@ -1,0 +1,134 @@
+---
+# =============================================================
+# Deployment — runs the Spring Boot application pods
+#
+# Production-grade features:
+#   - IRSA: IAM Role for Service Account (replaces static AWS keys)
+#   - Liveness/Readiness/Startup probes
+#   - Resource requests and limits
+#   - Security context (non-root, read-only root filesystem)
+#   - Rolling update strategy with zero downtime
+#   - Anti-affinity: spread pods across AZs
+# =============================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloud-masterclass
+  namespace: cloud-masterclass
+  labels:
+    app: cloud-masterclass
+    version: "1.0.0"
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: cloud-masterclass
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1         # allow 1 extra pod during update
+      maxUnavailable: 0   # never kill a pod before a new one is ready (zero downtime)
+  template:
+    metadata:
+      labels:
+        app: cloud-masterclass
+        version: "1.0.0"
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: "/actuator/prometheus"
+        prometheus.io/port: "8080"
+    spec:
+      serviceAccountName: cloud-masterclass-sa  # used for IRSA (IAM permissions)
+
+      # Anti-affinity: spread pods across different nodes and AZs
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchExpressions:
+                    - key: app
+                      operator: In
+                      values: [cloud-masterclass]
+                topologyKey: topology.kubernetes.io/zone
+
+      containers:
+        - name: cloud-masterclass
+          image: cloud-masterclass:1.0.0  # replaced by Kustomize overlay per environment
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+
+          # Load all environment variables from ConfigMap and Secret
+          envFrom:
+            - configMapRef:
+                name: cloud-masterclass-config
+            - secretRef:
+                name: cloud-masterclass-secrets
+
+          # --------------------------------------------------------
+          # Probes — Kubernetes health checks
+          # --------------------------------------------------------
+
+          # Startup probe: gives the app 3 minutes (20 * 9s) to start
+          # Prevents liveness from killing a slow-starting container
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 9
+            failureThreshold: 20
+
+          # Liveness probe: restarts the container if unhealthy
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 0
+            periodSeconds: 15
+            failureThreshold: 3
+            timeoutSeconds: 5
+
+          # Readiness probe: removes pod from load balancer if not ready
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 0
+            periodSeconds: 10
+            failureThreshold: 3
+            timeoutSeconds: 3
+
+          # --------------------------------------------------------
+          # Resource Requests & Limits
+          # --------------------------------------------------------
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "250m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+
+          # --------------------------------------------------------
+          # Security Context — run as non-root
+          # --------------------------------------------------------
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            readOnlyRootFilesystem: false  # set to true if app doesn't write to disk
+            capabilities:
+              drop: [ALL]
+
+      # Pod-level security context
+      securityContext:
+        fsGroup: 1000
+
+      # Graceful shutdown: give the app 60 seconds to finish in-flight requests
+      terminationGracePeriodSeconds: 60

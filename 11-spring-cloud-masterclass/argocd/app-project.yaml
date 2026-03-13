@@ -1,0 +1,60 @@
+# =============================================================
+# ArgoCD AppProject — defines what ArgoCD is allowed to deploy
+# Controls: source repos, destination clusters/namespaces, resource types
+# =============================================================
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: cloud-masterclass
+  namespace: argocd     # ArgoCD is installed in the 'argocd' namespace
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  description: "Cloud Masterclass — Spring Boot on EKS with GitOps"
+
+  # Source repositories allowed for this project
+  sourceRepos:
+    - "https://gitlab.com/YOUR_GROUP/spring-cloud-masterclass.git"
+
+  # Destination clusters and namespaces this project can deploy to
+  destinations:
+    - namespace: cloud-masterclass-dev
+      server: https://kubernetes.default.svc     # in-cluster
+    - namespace: cloud-masterclass-staging
+      server: https://kubernetes.default.svc
+    - namespace: cloud-masterclass-prod
+      server: https://kubernetes.default.svc
+
+  # Allowed Kubernetes resource types
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+  namespaceResourceWhitelist:
+    - group: "*"
+      kind: "*"
+
+  # Sync policies
+  syncWindows:
+    # Only allow automated sync to prod during business hours (9-18 UTC Mon-Fri)
+    - kind: allow
+      schedule: "0 9 * * 1-5"
+      duration: 9h
+      namespaces: [cloud-masterclass-prod]
+      applications: ["*"]
+      manualSync: true
+
+  # RBAC: who can manage apps in this project
+  roles:
+    - name: developer
+      description: "Can sync dev and view all"
+      policies:
+        - p, proj:cloud-masterclass:developer, applications, get, cloud-masterclass/*, allow
+        - p, proj:cloud-masterclass:developer, applications, sync, cloud-masterclass/cloud-masterclass-dev, allow
+      groups:
+        - cloud-masterclass-developers
+    - name: release-manager
+      description: "Can sync all environments"
+      policies:
+        - p, proj:cloud-masterclass:release-manager, applications, *, cloud-masterclass/*, allow
+      groups:
+        - cloud-masterclass-release-managers

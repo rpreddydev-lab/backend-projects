@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.validation.SpringValidationApplicationTests
+-------------------------------------------------------------------------------
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.216 s -- in com.validation.SpringValidationApplicationTests

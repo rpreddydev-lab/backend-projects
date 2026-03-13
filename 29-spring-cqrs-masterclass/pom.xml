@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.2.3</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.cqrs</groupId>
+    <artifactId>spring-cqrs-masterclass</artifactId>
+    <version>1.0.0</version>
+    <name>spring-cqrs-masterclass</name>
+    <description>
+        Spring Boot CQRS Masterclass — Command Query Responsibility Segregation:
+        - CQRS fundamentals: separate command and query models
+        - Command side: CommandHandler, command validation, write model (JPA)
+        - Query side: QueryHandler, read model (projections/views), optimized reads
+        - Event sourcing: EventStore, append-only event log, replay events
+        - Projections: build read models from event streams
+        - Eventual consistency: command → event → projection update
+        - Manual CQRS implementation (without Axon) using Spring events
+        - Saga with CQRS: orchestrating multi-step workflows
+        - Snapshot pattern: periodic state snapshots to speed up replay
+        - CQRS with Kafka: command bus and event bus via topics
+        - Read model sync strategies: synchronous vs asynchronous projections
+        - API design: separate command endpoints (POST/PUT) vs query endpoints (GET)
+        - Testing: command handler unit tests, projection integration tests
+    </description>
+
+    <properties>
+        <java.version>21</java.version>
+        <byte-buddy.version>1.15.10</byte-buddy.version>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <argLine>-Dnet.bytebuddy.experimental=true</argLine>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

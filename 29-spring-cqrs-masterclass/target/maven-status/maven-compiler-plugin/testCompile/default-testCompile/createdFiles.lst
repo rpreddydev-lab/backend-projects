@@ -1,0 +1,5 @@
+com/cqrs/CommandHandlerTest.class
+com/cqrs/ProjectionTest.class
+com/cqrs/CqrsIntegrationTest.class
+com/cqrs/SpringCqrsApplicationTests.class
+com/cqrs/QueryHandlerTest.class

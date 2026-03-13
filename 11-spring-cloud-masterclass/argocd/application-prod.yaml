@@ -1,0 +1,49 @@
+# =============================================================
+# ArgoCD Application — Production Environment
+# NO automated sync — requires manual approval for safety
+# =============================================================
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cloud-masterclass-prod
+  namespace: argocd
+  labels:
+    app: cloud-masterclass
+    environment: prod
+  annotations:
+    # Notifications: alert on sync failure via Slack
+    notifications.argoproj.io/subscribe.on-sync-failed.slack: cloud-deployments
+    notifications.argoproj.io/subscribe.on-health-degraded.slack: cloud-deployments
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: cloud-masterclass
+
+  source:
+    repoURL: https://gitlab.com/YOUR_GROUP/spring-cloud-masterclass.git
+    targetRevision: HEAD
+    path: k8s/overlays/prod
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cloud-masterclass-prod
+
+  syncPolicy:
+    # MANUAL sync for production — release manager approves in ArgoCD UI or CLI
+    # automated is intentionally omitted
+    syncOptions:
+      - CreateNamespace=true
+      - PrunePropagationPolicy=foreground
+      - PruneLast=true
+    retry:
+      limit: 2
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 5m
+
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers:
+        - /spec/replicas

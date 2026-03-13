@@ -1,0 +1,66 @@
+# =============================================================
+# Production Overlay — 3 replicas, production endpoints, larger resources
+# =============================================================
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: cloud-masterclass-prod
+
+resources:
+  - ../../base
+
+namePrefix: prod-
+
+commonLabels:
+  environment: prod
+
+patches:
+  - target:
+      kind: Deployment
+      name: cloud-masterclass
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 3
+      - op: replace
+        path: /spec/template/spec/containers/0/image
+        value: cloud-masterclass:1.0.0
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/memory
+        value: "512Mi"
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/limits/memory
+        value: "1Gi"
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/cpu
+        value: "500m"
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/limits/cpu
+        value: "1000m"
+
+  - target:
+      kind: ServiceAccount
+      name: cloud-masterclass-sa
+    patch: |-
+      - op: replace
+        path: /metadata/annotations/eks.amazonaws.com~1role-arn
+        value: "arn:aws:iam::ACCOUNT_ID:role/cloud-masterclass-prod-irsa"
+
+  - target:
+      kind: Ingress
+      name: cloud-masterclass
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: "api.cloud-masterclass.example.com"
+      - op: replace
+        path: /metadata/annotations/alb.ingress.kubernetes.io~1certificate-arn
+        value: "arn:aws:acm:us-east-1:ACCOUNT_ID:certificate/CERT_ID"
+
+configMapGenerator:
+  - name: cloud-masterclass-config
+    behavior: merge
+    literals:
+      - SPRING_PROFILES_ACTIVE=aws
+      - MSK_BOOTSTRAP_SERVERS=PROD_MSK_BOOTSTRAP_SERVERS
+      - REDIS_HOST=prod-elasticache.abc123.ng.0001.use1.cache.amazonaws.com

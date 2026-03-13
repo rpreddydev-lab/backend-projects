@@ -1,0 +1,202 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Spring for GraphQL — Masterclass Schema
+#
+# Covers:
+#  - Object types with relationships (Author → Books, Book → Author)
+#  - Queries with arguments, optional filtering
+#  - Mutations: create, update, delete
+#  - Subscriptions: real-time events via WebSocket
+#  - Input types for mutations
+#  - Pagination with Connection pattern (cursor-based)
+#  - Enums
+#  - Custom scalar: Date
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Custom scalar — mapped to java.time.LocalDate via scalar configuration
+scalar Date
+
+# ─── Enums ───────────────────────────────────────────────────────────────────
+
+enum BookGenre {
+    FICTION
+    NON_FICTION
+    SCIENCE
+    BIOGRAPHY
+    TECHNOLOGY
+    HISTORY
+}
+
+enum PostStatus {
+    DRAFT
+    PUBLISHED
+    ARCHIVED
+}
+
+# ─── Core Types ──────────────────────────────────────────────────────────────
+
+type Author {
+    id: ID!
+    name: String!
+    email: String!
+    bio: String
+    # Resolved via @SchemaMapping — demonstrates nested type resolution
+    books: [Book!]!
+    bookCount: Int!
+    posts: [Post!]!
+}
+
+type Book {
+    id: ID!
+    title: String!
+    genre: BookGenre!
+    publishedDate: Date
+    pages: Int
+    rating: Float
+    # Resolved via DataLoader — avoids N+1 when fetching list of books
+    author: Author!
+}
+
+type Post {
+    id: ID!
+    title: String!
+    content: String!
+    status: PostStatus!
+    createdAt: String!
+    # Resolved via @SchemaMapping
+    author: Author!
+    comments: [Comment!]!
+    commentCount: Int!
+}
+
+type Comment {
+    id: ID!
+    body: String!
+    createdAt: String!
+    post: Post!
+}
+
+# ─── Pagination (Connection / Edge pattern) ──────────────────────────────────
+
+type BookConnection {
+    edges: [BookEdge!]!
+    pageInfo: PageInfo!
+    totalCount: Int!
+}
+
+type BookEdge {
+    node: Book!
+    cursor: String!
+}
+
+type PageInfo {
+    hasNextPage: Boolean!
+    hasPreviousPage: Boolean!
+    startCursor: String
+    endCursor: String
+}
+
+# ─── Input Types ─────────────────────────────────────────────────────────────
+
+input CreateAuthorInput {
+    name: String!
+    email: String!
+    bio: String
+}
+
+input UpdateAuthorInput {
+    name: String
+    email: String
+    bio: String
+}
+
+input CreateBookInput {
+    title: String!
+    genre: BookGenre!
+    authorId: ID!
+    publishedDate: Date
+    pages: Int
+    rating: Float
+}
+
+input UpdateBookInput {
+    title: String
+    genre: BookGenre
+    publishedDate: Date
+    pages: Int
+    rating: Float
+}
+
+input CreatePostInput {
+    title: String!
+    content: String!
+    authorId: ID!
+}
+
+input BookFilter {
+    genre: BookGenre
+    authorId: ID
+    minRating: Float
+}
+
+# ─── Mutation Payloads ────────────────────────────────────────────────────────
+
+type AuthorPayload {
+    author: Author
+    errors: [UserError!]!
+}
+
+type BookPayload {
+    book: Book
+    errors: [UserError!]!
+}
+
+type PostPayload {
+    post: Post
+    errors: [UserError!]!
+}
+
+type UserError {
+    message: String!
+    code: String
+    field: [String!]!
+}
+
+# ─── Root Types ──────────────────────────────────────────────────────────────
+
+type Query {
+    # Authors
+    authors: [Author!]!
+    author(id: ID!): Author
+
+    # Books — with optional filter + cursor-based pagination
+    books(filter: BookFilter, first: Int, after: String): BookConnection!
+    book(id: ID!): Book
+
+    # Posts
+    posts(status: PostStatus): [Post!]!
+    post(id: ID!): Post
+}
+
+type Mutation {
+    # Author mutations
+    createAuthor(input: CreateAuthorInput!): AuthorPayload!
+    updateAuthor(id: ID!, input: UpdateAuthorInput!): AuthorPayload!
+    deleteAuthor(id: ID!): Boolean!
+
+    # Book mutations
+    createBook(input: CreateBookInput!): BookPayload!
+    updateBook(id: ID!, input: UpdateBookInput!): BookPayload!
+    deleteBook(id: ID!): Boolean!
+
+    # Post mutations
+    createPost(input: CreatePostInput!): PostPayload!
+    publishPost(id: ID!): PostPayload!
+}
+
+type Subscription {
+    # Fires whenever a new book is created — demonstrates GraphQL subscriptions
+    bookCreated: Book!
+
+    # Fires for a specific author's new books
+    bookCreatedByAuthor(authorId: ID!): Book!
+}

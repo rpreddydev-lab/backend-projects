@@ -1,0 +1,13 @@
+com/testcontainers/dto/ProductRequest$ProductRequestBuilder.class
+com/testcontainers/domain/Product.class
+com/testcontainers/SpringTestcontainersMasterclassApplication.class
+com/testcontainers/exception/ProductNotFoundException.class
+com/testcontainers/exception/DuplicateProductNameException.class
+com/testcontainers/service/ProductService.class
+com/testcontainers/dto/ProductResponse.class
+com/testcontainers/dto/ProductResponse$ProductResponseBuilder.class
+com/testcontainers/domain/ProductRepository.class
+com/testcontainers/web/ProductController.class
+com/testcontainers/web/GlobalExceptionHandler.class
+com/testcontainers/domain/Product$ProductBuilder.class
+com/testcontainers/dto/ProductRequest.class

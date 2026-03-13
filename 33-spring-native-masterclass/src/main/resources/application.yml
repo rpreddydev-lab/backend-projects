@@ -1,0 +1,21 @@
+server:
+  port: 8105
+
+spring:
+  application:
+    name: spring-native-masterclass
+  datasource:
+    url: jdbc:h2:mem:nativedb
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  h2:
+    console:
+      enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics

@@ -1,0 +1,60 @@
+{
+  "groups": [
+    {
+      "name": "app.batch",
+      "type": "com.batchmaster.config.BatchProperties",
+      "sourceType": "com.batchmaster.config.BatchProperties"
+    }
+  ],
+  "properties": [
+    {
+      "name": "app.batch.chunk-size",
+      "type": "java.lang.Integer",
+      "description": "Chunk size for all steps (overridable per-job via JobParameters)",
+      "sourceType": "com.batchmaster.config.BatchProperties"
+    },
+    {
+      "name": "app.batch.input-dir",
+      "type": "java.lang.String",
+      "description": "Directory that contains input files (CSV, XML, JSON)",
+      "sourceType": "com.batchmaster.config.BatchProperties"
+    },
+    {
+      "name": "app.batch.output-dir",
+      "type": "java.lang.String",
+      "description": "Directory for output\/report files",
+      "sourceType": "com.batchmaster.config.BatchProperties"
+    },
+    {
+      "name": "app.batch.partition-grid-size",
+      "type": "java.lang.Integer",
+      "description": "Thread-pool size for partitioned\/parallel steps",
+      "sourceType": "com.batchmaster.config.BatchProperties"
+    },
+    {
+      "name": "app.batch.retry-backoff-ms",
+      "type": "java.lang.Long",
+      "description": "Backoff delay in ms between retries",
+      "sourceType": "com.batchmaster.config.BatchProperties"
+    },
+    {
+      "name": "app.batch.retry-limit",
+      "type": "java.lang.Integer",
+      "description": "Max retry attempts for retryable exceptions",
+      "sourceType": "com.batchmaster.config.BatchProperties"
+    },
+    {
+      "name": "app.batch.run-on-startup",
+      "type": "java.lang.Boolean",
+      "description": "Whether to run jobs on startup automatically",
+      "sourceType": "com.batchmaster.config.BatchProperties"
+    },
+    {
+      "name": "app.batch.skip-limit",
+      "type": "java.lang.Integer",
+      "description": "Max skip limit for import jobs",
+      "sourceType": "com.batchmaster.config.BatchProperties"
+    }
+  ],
+  "hints": []
+}

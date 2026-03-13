@@ -1,0 +1,58 @@
+# =============================================================
+# Dev Overlay — lighter resources, debug logging, 1 replica
+# =============================================================
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: cloud-masterclass-dev
+
+resources:
+  - ../../base
+
+namePrefix: dev-
+
+commonLabels:
+  environment: dev
+
+# Patch the deployment for dev-specific settings
+patches:
+  - target:
+      kind: Deployment
+      name: cloud-masterclass
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 1
+      - op: replace
+        path: /spec/template/spec/containers/0/image
+        value: cloud-masterclass:dev
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/memory
+        value: "128Mi"
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/limits/memory
+        value: "256Mi"
+
+  - target:
+      kind: ServiceAccount
+      name: cloud-masterclass-sa
+    patch: |-
+      - op: replace
+        path: /metadata/annotations/eks.amazonaws.com~1role-arn
+        value: "arn:aws:iam::ACCOUNT_ID:role/cloud-masterclass-dev-irsa"
+
+  - target:
+      kind: Ingress
+      name: cloud-masterclass
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: "dev-api.cloud-masterclass.example.com"
+
+configMapGenerator:
+  - name: cloud-masterclass-config
+    behavior: merge
+    literals:
+      - SPRING_PROFILES_ACTIVE=aws
+      - MSK_BOOTSTRAP_SERVERS=DEV_MSK_BOOTSTRAP_SERVERS
+      - REDIS_HOST=dev-elasticache.abc123.ng.0001.use1.cache.amazonaws.com

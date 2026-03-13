@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.2.3</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.native2</groupId>
+    <artifactId>spring-native-masterclass</artifactId>
+    <version>1.0.0</version>
+    <name>spring-native-masterclass</name>
+    <description>
+        Spring Native / GraalVM Masterclass — compiling Spring Boot apps to native executables:
+        - GraalVM native-image: AOT compilation, closed-world assumption
+        - spring-boot:build-image with Buildpacks for native Docker images
+        - AOT processing: Spring's Ahead-of-Time engine, BeanFactoryInitializationAotProcessor
+        - Reflection hints: @RegisterReflectionForBinding, RuntimeHintsRegistrar
+        - Resource hints: @ImportRuntimeHints, ResourceHintsRegistrar
+        - Proxy hints: JDK dynamic proxy registration for native
+        - Serialization hints: Jackson types in native context
+        - Testing native images: @NativeTest, TestNG with native-image-agent
+        - Native profiles: maven profile activation for native vs JVM builds
+        - Memory/startup comparison: native vs JVM startup time, RSS footprint
+        - Limitations: reflection, CGLIB proxies, dynamic classloading workarounds
+        - Spring Data JPA in native: entity scanning, repository AOT processing
+    </description>
+
+    <properties>
+        <java.version>21</java.version>
+        <byte-buddy.version>1.15.10</byte-buddy.version>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <argLine>-Dnet.bytebuddy.experimental=true</argLine>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+    <profiles>
+        <profile>
+            <id>native</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.graalvm.buildtools</groupId>
+                        <artifactId>native-maven-plugin</artifactId>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+</project>

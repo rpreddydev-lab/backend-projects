@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.oauth2.OAuth2ArticleIntegrationTest
+-------------------------------------------------------------------------------
+Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.053 s -- in com.oauth2.OAuth2ArticleIntegrationTest

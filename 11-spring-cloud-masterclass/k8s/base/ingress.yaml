@@ -1,0 +1,38 @@
+---
+# =============================================================
+# Ingress — exposes the service to external traffic via ALB
+# Uses AWS Load Balancer Controller (installed on EKS via Terraform)
+# =============================================================
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: cloud-masterclass
+  namespace: cloud-masterclass
+  annotations:
+    # AWS ALB Ingress Controller annotations
+    kubernetes.io/ingress.class: alb
+    alb.ingress.kubernetes.io/scheme: internet-facing        # or internal
+    alb.ingress.kubernetes.io/target-type: ip                # recommended for EKS
+    alb.ingress.kubernetes.io/healthcheck-path: /actuator/health
+    alb.ingress.kubernetes.io/healthcheck-interval-seconds: "30"
+    alb.ingress.kubernetes.io/healthy-threshold-count: "2"
+    alb.ingress.kubernetes.io/unhealthy-threshold-count: "3"
+    # HTTPS redirect — certificate from AWS ACM
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
+    # Certificate ARN from ACM — override in overlays per environment
+    alb.ingress.kubernetes.io/certificate-arn: "PLACEHOLDER_ACM_CERT_ARN"
+    # Access logs
+    alb.ingress.kubernetes.io/load-balancer-attributes: "access_logs.s3.enabled=true,access_logs.s3.bucket=cloud-masterclass-alb-logs"
+spec:
+  rules:
+    - host: api.cloud-masterclass.example.com  # override in overlays
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: cloud-masterclass
+                port:
+                  number: 80

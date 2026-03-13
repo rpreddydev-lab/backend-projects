@@ -1,0 +1,23 @@
+server:
+  port: 8094
+
+spring:
+  application:
+    name: spring-multitenancy-masterclass
+  datasource:
+    url: jdbc:h2:mem:multitenancydb;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+
+multitenancy:
+  default-tenant: public
+  strategy: schema   # schema | row-level | database
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

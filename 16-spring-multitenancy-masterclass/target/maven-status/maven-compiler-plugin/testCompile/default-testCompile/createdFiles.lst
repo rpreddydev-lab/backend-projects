@@ -1,0 +1,3 @@
+com/multitenancy/integration/MultitenancyIntegrationTest.class
+com/multitenancy/service/ProductServiceTest.class
+com/multitenancy/context/TenantContextTest.class

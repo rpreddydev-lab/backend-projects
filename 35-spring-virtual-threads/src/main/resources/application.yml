@@ -1,0 +1,25 @@
+server:
+  port: 8107
+
+spring:
+  application:
+    name: spring-virtual-threads
+  threads:
+    virtual:
+      enabled: true   # Java 21: all Tomcat threads are virtual threads
+  datasource:
+    url: jdbc:h2:mem:vtdb
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: true
+  h2:
+    console:
+      enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus

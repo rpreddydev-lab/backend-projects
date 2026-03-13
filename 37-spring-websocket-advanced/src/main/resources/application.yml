@@ -1,0 +1,20 @@
+server:
+  port: 8109
+
+spring:
+  application:
+    name: spring-websocket-advanced
+  data:
+    redis:
+      host: localhost
+      port: 6379
+  security:
+    user:
+      name: user
+      password: password
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics

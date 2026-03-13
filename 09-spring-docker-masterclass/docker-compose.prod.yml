@@ -1,0 +1,61 @@
+# =============================================================
+#  docker-compose.prod.yml  –  Production overrides
+#
+#  Usage: docker compose -f docker-compose.yml \
+#                        -f docker-compose.prod.yml up -d
+#
+#  Docker concept: Compose file merging for environment-specific
+#  configuration. Production overrides harden security,
+#  increase resource limits, and enable proper restart policies.
+# =============================================================
+
+services:
+
+  app:
+    image: docker-masterclass:${APP_VERSION:-1.0.0}  # use pre-built, do NOT build here
+    build: !reset null                                  # disable build in prod
+    restart: always
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+    ports: !reset []                                    # do NOT expose app port in prod
+                                                        # traffic goes through nginx only
+    deploy:
+      replicas: 2                                       # run 2 instances
+      resources:
+        limits:
+          memory: 1g
+          cpus: "2.0"
+        reservations:
+          memory: 512m
+      restart_policy:
+        condition: any
+        delay: 5s
+        max_attempts: 3
+
+  postgres:
+    restart: always
+    ports: !reset []                                    # do NOT expose DB port in prod
+    deploy:
+      resources:
+        limits:
+          memory: 2g
+
+  redis:
+    restart: always
+    ports: !reset []                                    # do NOT expose Redis port in prod
+    command: >
+      redis-server
+      --requirepass ${REDIS_PASSWORD}
+      --maxmemory 512mb
+      --maxmemory-policy allkeys-lru
+      --save 300 1
+      --appendonly yes
+
+  nginx:
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/nginx/nginx.prod.conf:/etc/nginx/nginx.conf:ro
+      - ./docker/nginx/ssl:/etc/nginx/ssl:ro             # TLS certificates

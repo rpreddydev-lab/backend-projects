@@ -1,0 +1,50 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /
+
+spring:
+  application:
+    name: spring-i18n-masterclass
+
+  # ── Message source ─────────────────────────────────────────────────────────
+  messages:
+    basename: messages/messages
+    encoding: UTF-8
+    fallback-to-system-locale: false
+    cache-duration: 3600           # reload bundles every hour in dev
+
+  # ── Thymeleaf ──────────────────────────────────────────────────────────────
+  thymeleaf:
+    enabled: true
+    cache: false
+    encoding: UTF-8
+    prefix: classpath:/templates/
+    suffix: .html
+
+  # ── Actuator ───────────────────────────────────────────────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: Spring i18n Masterclass
+    version: 1.0.0
+    description: Comprehensive i18n demo with Spring Boot 3
+
+# ── Custom i18n settings (read by I18nProperties) ──────────────────────────
+i18n:
+  default-locale: en
+  supported-locales: en,fr,de,es,ar
+  # resolver-type controls which LocaleResolver bean is activated
+  # Allowed values: accept-header | cookie | session
+  resolver-type: accept-header
+  cookie:
+    name: APP_LOCALE
+    max-age: 31536000              # 1 year in seconds

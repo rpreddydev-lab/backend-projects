@@ -1,0 +1,20 @@
+# =============================================================
+#  k8s/service.yml
+#
+#  Docker → K8s concept:
+#    docker-compose ports: "8080:8080"   → NodePort (for dev/testing)
+#    NGINX reverse proxy                 → Ingress controller
+# =============================================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: spring-app-service
+  namespace: docker-masterclass
+spec:
+  selector:
+    app: spring-app
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8080
+  type: ClusterIP   # Change to LoadBalancer for cloud, or use Ingress

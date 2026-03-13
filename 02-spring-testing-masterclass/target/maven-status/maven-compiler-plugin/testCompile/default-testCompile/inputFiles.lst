@@ -1,0 +1,9 @@
+/Users/raygapu/purushotham/projects/02-spring-testing-masterclass/src/test/java/com/testing/client/WeatherClientWireMockTest.java
+/Users/raygapu/purushotham/projects/02-spring-testing-masterclass/src/test/java/com/testing/contract/OrderContractBase.java
+/Users/raygapu/purushotham/projects/02-spring-testing-masterclass/src/test/java/com/testing/service/OrderServiceTest.java
+/Users/raygapu/purushotham/projects/02-spring-testing-masterclass/src/test/java/com/testing/service/ProductServiceTest.java
+/Users/raygapu/purushotham/projects/02-spring-testing-masterclass/src/test/java/com/testing/repository/ProductRepositoryDataJpaTest.java
+/Users/raygapu/purushotham/projects/02-spring-testing-masterclass/src/test/java/com/testing/contract/OrderContractConsumerTest.java
+/Users/raygapu/purushotham/projects/02-spring-testing-masterclass/src/test/java/com/testing/integration/OrderIntegrationTest.java
+/Users/raygapu/purushotham/projects/02-spring-testing-masterclass/src/test/java/com/testing/controller/ProductControllerWebMvcTest.java
+/Users/raygapu/purushotham/projects/02-spring-testing-masterclass/src/test/java/com/testing/service/NotificationServiceAwaitilityTest.java

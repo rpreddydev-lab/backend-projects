@@ -1,0 +1,183 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: order-service
+
+  # ── Config Server ────────────────────────────────────────────────────────
+  # Spring Boot 3.x: use spring.config.import instead of bootstrap.yml
+  config:
+    import: optional:configserver:${CONFIG_SERVER_URI:http://configuser:configpass@localhost:8888}
+
+  # ── DataSource (H2 for local dev; overridden via Config Server for docker/prod) ──
+  datasource:
+    url: jdbc:h2:mem:orders;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+  jpa:
+    hibernate:
+      # H2 local: create-drop; overridden to 'validate' via Config Server for PostgreSQL
+      ddl-auto: create-drop
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+
+  flyway:
+    # Disabled for H2 local dev (BIGSERIAL/TIMESTAMPTZ are PostgreSQL-specific)
+    # Re-enabled by Config Server profile for docker/prod PostgreSQL
+    enabled: false
+    locations: classpath:db/migration
+
+  # ── Kafka ─────────────────────────────────────────────────────────────────
+  kafka:
+    bootstrap-servers: ${KAFKA_BROKERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: true
+
+  # ── Spring Cloud Stream (Kafka binder) ────────────────────────────────────
+  cloud:
+    stream:
+      kafka:
+        binder:
+          brokers: ${KAFKA_BROKERS:localhost:9092}
+      bindings:
+        # Producer binding — Spring Cloud Stream function: Supplier<OrderEvent>
+        orderEvents-out-0:
+          destination: order-events
+          content-type: application/json
+        # Cloud Bus
+        springCloudBusInput:
+          destination: spring-cloud-bus
+          group: order-service
+        springCloudBusOutput:
+          destination: spring-cloud-bus
+    bus:
+      enabled: true
+
+# ── Eureka ────────────────────────────────────────────────────────────────
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URI:http://eurekauser:eurekapass@localhost:8761/eureka}
+    fetch-registry: true
+    register-with-eureka: true
+    registry-fetch-interval-seconds: 5
+  instance:
+    prefer-ip-address: true
+    lease-renewal-interval-in-seconds: 10
+    lease-expiration-duration-in-seconds: 30
+    metadata-map:
+      version: ${spring.application.version:1.0.0}
+
+# ── OpenFeign ─────────────────────────────────────────────────────────────
+feign:
+  client:
+    config:
+      # Default for all Feign clients
+      default:
+        connect-timeout: 2000
+        read-timeout: 5000
+        logger-level: BASIC
+      # Override for inventory-service specifically
+      inventory-service:
+        connect-timeout: 1000
+        read-timeout: 3000
+        logger-level: FULL
+  # Use OkHttp for better connection pooling
+  okhttp:
+    enabled: true
+  # Micrometer integration: metrics per Feign client method
+  micrometer:
+    enabled: true
+
+# ── Resilience4j ─────────────────────────────────────────────────────────
+resilience4j:
+  # Circuit breaker — wraps Feign calls to inventory-service
+  circuitbreaker:
+    instances:
+      inventory-service:
+        register-health-indicator: true
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50          # Open CB if 50% of calls fail
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+        record-exceptions:
+          - java.io.IOException
+          - java.util.concurrent.TimeoutException
+          - feign.FeignException.ServiceUnavailable
+          - feign.FeignException.InternalServerError
+
+  # Retry — retry Feign calls on transient failures
+  retry:
+    instances:
+      inventory-service:
+        max-attempts: 3
+        wait-duration: 500ms
+        retry-exceptions:
+          - java.io.IOException
+          - feign.RetryableException
+        ignore-exceptions:
+          - com.microservices.orderservice.exception.InsufficientStockException
+
+  # Bulkhead — limit concurrent calls to inventory-service
+  bulkhead:
+    instances:
+      inventory-service:
+        max-concurrent-calls: 10
+        max-wait-duration: 100ms
+
+  # Time limiter — fail fast if inventory-service takes > 3s
+  timelimiter:
+    instances:
+      inventory-service:
+        timeout-duration: 3s
+        cancel-running-future: true
+
+  # Rate limiter — throttle outbound calls to inventory-service
+  ratelimiter:
+    instances:
+      inventory-service:
+        limit-for-period: 50
+        limit-refresh-period: 1s
+        timeout-duration: 0
+
+# ── Actuator ─────────────────────────────────────────────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,refresh,busrefresh,circuitbreakers,retries
+  endpoint:
+    health:
+      show-details: always
+  health:
+    circuitbreakers:
+      enabled: true
+    ratelimiters:
+      enabled: true
+  tracing:
+    sampling:
+      probability: 1.0
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_URL:http://localhost:9411}/api/v2/spans
+
+logging:
+  level:
+    com.microservices.orderservice: DEBUG
+    org.springframework.cloud: INFO
+    io.github.resilience4j: DEBUG

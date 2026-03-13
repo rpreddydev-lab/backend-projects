@@ -1,0 +1,20 @@
+# =============================================================
+#  k8s/configmap.yml  –  Non-sensitive configuration
+#
+#  Docker → K8s concept:
+#    Docker Compose: environment: SPRING_PROFILES_ACTIVE=docker
+#    Kubernetes:     ConfigMap → injected as env vars into pods
+# =============================================================
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: docker-masterclass
+data:
+  SPRING_PROFILES_ACTIVE: "prod"
+  SERVER_PORT: "8080"
+  REDIS_PORT: "6379"
+  JAVA_OPTS: >-
+    -XX:+UseContainerSupport
+    -XX:MaxRAMPercentage=75.0
+    -Djava.security.egd=file:/dev/./urandom

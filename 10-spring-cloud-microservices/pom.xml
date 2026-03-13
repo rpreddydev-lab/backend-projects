@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- ================================================================
+         Spring Cloud Microservices — Parent POM
+         Covers every major Spring Cloud area:
+           - Config Server / Config Client
+           - Netflix Eureka (Discovery)
+           - Spring Cloud Gateway (reactive, rate-limit, circuit-breaker filter)
+           - OpenFeign + Spring Cloud LoadBalancer
+           - Resilience4j (circuit breaker, retry, bulkhead, rate limiter)
+           - Spring Cloud Stream (Kafka binder — producer + consumer)
+           - Spring Cloud Bus (Kafka transport — config refresh broadcast)
+           - Micrometer + Zipkin (distributed tracing)
+           - Spring Cloud Kubernetes (profile-aware config)
+         ================================================================ -->
+
+    <groupId>com.microservices</groupId>
+    <artifactId>spring-cloud-microservices</artifactId>
+    <version>1.0.0</version>
+    <packaging>pom</packaging>
+    <name>spring-cloud-microservices</name>
+    <description>
+        Production-grade Spring Cloud microservices covering Config Server, Eureka,
+        API Gateway, Feign, Resilience4j, Cloud Stream (Kafka), Cloud Bus,
+        and distributed tracing with Micrometer + Zipkin.
+    </description>
+
+    <modules>
+        <module>config-server</module>
+        <module>eureka-server</module>
+        <module>api-gateway</module>
+        <module>order-service</module>
+        <module>inventory-service</module>
+        <module>notification-service</module>
+    </modules>
+
+    <properties>
+        <java.version>21</java.version>
+        <maven.compiler.source>21</maven.compiler.source>
+        <maven.compiler.target>21</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+
+        <!-- Spring Boot / Spring Cloud versions -->
+        <spring-boot.version>3.2.3</spring-boot.version>
+        <!-- Spring Cloud 2023.0.x (code name Leyton) aligns with Boot 3.2.x -->
+        <spring-cloud.version>2023.0.1</spring-cloud.version>
+
+        <!-- Other dependency versions -->
+        <mapstruct.version>1.5.5.Final</mapstruct.version>
+        <testcontainers.version>1.19.7</testcontainers.version>
+        <wiremock.version>3.4.2</wiremock.version>
+    </properties>
+
+    <!-- Inherit Spring Boot's dependency management -->
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.2.3</version>
+        <relativePath/>
+    </parent>
+
+    <!-- BOM imports for Spring Cloud + Testcontainers -->
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-dependencies</artifactId>
+                <version>${spring-cloud.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.testcontainers</groupId>
+                <artifactId>testcontainers-bom</artifactId>
+                <version>${testcontainers.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <!-- Dependencies common to ALL modules -->
+    <dependencies>
+        <!-- Actuator — health, info, metrics for all services -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
+        <!-- Micrometer Zipkin bridge — distributed tracing for all services -->
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-tracing-bridge-brave</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.zipkin.reporter2</groupId>
+            <artifactId>zipkin-reporter-brave</artifactId>
+        </dependency>
+
+        <!-- Micrometer Prometheus registry — metrics scraping -->
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-prometheus</artifactId>
+        </dependency>
+
+        <!-- Test -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.springframework.boot</groupId>
+                    <artifactId>spring-boot-maven-plugin</artifactId>
+                    <executions>
+                        <execution>
+                            <goals><goal>repackage</goal></goals>
+                        </execution>
+                    </executions>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <configuration>
+                        <!-- JDK 21+ compatibility for Mockito/Byte Buddy -->
+                        <argLine>
+                            -XX:+EnableDynamicAgentLoading
+                            -Dnet.bytebuddy.experimental=true
+                        </argLine>
+                    </configuration>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+    </build>
+</project>

@@ -1,0 +1,17 @@
+com/versioning/domain/ProductRepository.class
+com/versioning/domain/Product.class
+com/versioning/SpringApiVersioningApplication.class
+com/versioning/dto/ProductResponseV1.class
+com/versioning/web/GlobalExceptionHandler.class
+com/versioning/dto/ProductResponseV3.class
+com/versioning/dto/ProductResponseV3$ProductResponseV3Builder.class
+com/versioning/web/UrlVersioningController.class
+com/versioning/service/ProductService.class
+com/versioning/web/HeaderVersioningController.class
+com/versioning/exception/ProductNotFoundException.class
+com/versioning/dto/ProductResponseV2$ProductResponseV2Builder.class
+com/versioning/dto/ProductRequest.class
+com/versioning/web/ContentNegotiationVersioningController.class
+com/versioning/dto/ProductResponseV1$ProductResponseV1Builder.class
+com/versioning/domain/Product$ProductBuilder.class
+com/versioning/dto/ProductResponseV2.class

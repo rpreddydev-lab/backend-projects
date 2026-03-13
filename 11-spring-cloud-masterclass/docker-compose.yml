@@ -1,0 +1,240 @@
+# =============================================================
+# Docker Compose — Full local development stack
+# Includes: App + PostgreSQL + Redis + Kafka + LocalStack (AWS)
+#
+# Usage:
+#   docker-compose up                          # start everything
+#   docker-compose --profile monitoring up     # + Prometheus + Grafana
+#   docker-compose up localstack postgres      # only infra, run app locally
+# =============================================================
+
+version: "3.9"
+
+services:
+
+  # ============================================================
+  # Application
+  # ============================================================
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: cloud-masterclass:local
+    container_name: cloud-masterclass-app
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      JAVA_OPTS: "-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      localstack:
+        condition: service_healthy
+    networks:
+      - cloud-net
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 90s
+      retries: 3
+    restart: unless-stopped
+
+  # ============================================================
+  # PostgreSQL — maps to AWS RDS in production
+  # ============================================================
+  postgres:
+    image: postgres:15-alpine
+    container_name: cloud-masterclass-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: cloudmasterclass
+      POSTGRES_USER: clouduser
+      POSTGRES_PASSWORD: cloudpassword
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - cloud-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clouduser -d cloudmasterclass"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ============================================================
+  # Redis — maps to AWS ElastiCache in production
+  # ============================================================
+  redis:
+    image: redis:7-alpine
+    container_name: cloud-masterclass-redis
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    networks:
+      - cloud-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  # ============================================================
+  # Kafka + Zookeeper — maps to AWS MSK in production
+  # ============================================================
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: cloud-masterclass-zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    networks:
+      - cloud-net
+    restart: unless-stopped
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: cloud-masterclass-kafka
+    ports:
+      - "9092:9092"     # external (host machine)
+      - "9101:9101"     # JMX metrics
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      # Two listeners: PLAINTEXT for Docker containers, PLAINTEXT_HOST for host machine
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_LOG_RETENTION_HOURS: 168  # 7 days
+    depends_on:
+      - zookeeper
+    networks:
+      - cloud-net
+    healthcheck:
+      test: ["CMD", "kafka-broker-api-versions", "--bootstrap-server", "kafka:29092"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+    restart: unless-stopped
+
+  # ============================================================
+  # LocalStack — AWS services locally (S3, SQS, SNS)
+  # Maps to: real AWS S3, SQS, SNS in production
+  # ============================================================
+  localstack:
+    image: localstack/localstack:3.2
+    container_name: cloud-masterclass-localstack
+    ports:
+      - "4566:4566"     # main API port
+      - "4510-4559:4510-4559"  # external services range
+    environment:
+      SERVICES: s3,sqs,sns
+      DEFAULT_REGION: us-east-1
+      AWS_DEFAULT_REGION: us-east-1
+      LOCALSTACK_AUTH_TOKEN: ${LOCALSTACK_AUTH_TOKEN:-}  # optional for LocalStack Pro
+      DEBUG: 0
+      DATA_DIR: /var/lib/localstack/data
+    volumes:
+      - localstack_data:/var/lib/localstack
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - cloud-net
+    healthcheck:
+      test: ["CMD", "awslocal", "s3", "ls"]
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+    restart: unless-stopped
+
+  # ============================================================
+  # Kafka UI — browse topics and messages in the browser
+  # ============================================================
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: cloud-masterclass-kafka-ui
+    ports:
+      - "8090:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+    depends_on:
+      - kafka
+    networks:
+      - cloud-net
+    restart: unless-stopped
+
+  # ============================================================
+  # Prometheus — scrapes /actuator/prometheus
+  # ============================================================
+  prometheus:
+    image: prom/prometheus:v2.48.0
+    container_name: cloud-masterclass-prometheus
+    profiles: ["monitoring"]
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=15d'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+    networks:
+      - cloud-net
+    restart: unless-stopped
+
+  # ============================================================
+  # Grafana — dashboards for metrics
+  # ============================================================
+  grafana:
+    image: grafana/grafana:10.2.0
+    container_name: cloud-masterclass-grafana
+    profiles: ["monitoring"]
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./docker/grafana/grafana-datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml
+    depends_on:
+      - prometheus
+    networks:
+      - cloud-net
+    restart: unless-stopped
+
+# ============================================================
+# Networks
+# ============================================================
+networks:
+  cloud-net:
+    driver: bridge
+
+# ============================================================
+# Volumes — persistent data
+# ============================================================
+volumes:
+  postgres_data:
+  redis_data:
+  localstack_data:
+  prometheus_data:
+  grafana_data:

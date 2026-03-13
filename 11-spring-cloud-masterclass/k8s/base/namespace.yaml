@@ -1,0 +1,13 @@
+---
+# =============================================================
+# Kubernetes Namespace
+# Isolates all cloud-masterclass resources from other workloads.
+# In production: one namespace per environment (dev/staging/prod).
+# =============================================================
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cloud-masterclass
+  labels:
+    app.kubernetes.io/managed-by: kustomize
+    environment: base

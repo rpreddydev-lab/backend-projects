@@ -1,0 +1,83 @@
+{
+  "groups": [
+    {
+      "name": "app.report",
+      "type": "com.reportmaster.config.ReportProperties",
+      "sourceType": "com.reportmaster.config.ReportProperties"
+    }
+  ],
+  "properties": [
+    {
+      "name": "app.report.async-pool-size",
+      "type": "java.lang.Integer",
+      "description": "Async thread pool size",
+      "sourceType": "com.reportmaster.config.ReportProperties"
+    },
+    {
+      "name": "app.report.company-name",
+      "type": "java.lang.String",
+      "description": "Company\/title to embed in PDF headers",
+      "sourceType": "com.reportmaster.config.ReportProperties"
+    },
+    {
+      "name": "app.report.excel-freeze-header",
+      "type": "java.lang.Boolean",
+      "description": "Whether to freeze the header row in Excel",
+      "sourceType": "com.reportmaster.config.ReportProperties"
+    },
+    {
+      "name": "app.report.excel-summary-row",
+      "type": "java.lang.Boolean",
+      "description": "Whether to include summary\/totals row in Excel",
+      "sourceType": "com.reportmaster.config.ReportProperties"
+    },
+    {
+      "name": "app.report.logo-path",
+      "type": "java.lang.String",
+      "description": "Logo path (classpath or filesystem) for PDF header",
+      "sourceType": "com.reportmaster.config.ReportProperties"
+    },
+    {
+      "name": "app.report.max-rows",
+      "type": "java.lang.Integer",
+      "description": "Max rows allowed per report overall",
+      "sourceType": "com.reportmaster.config.ReportProperties"
+    },
+    {
+      "name": "app.report.max-sync-rows",
+      "type": "java.lang.Integer",
+      "description": "Max rows allowed per synchronous report (larger → async)",
+      "sourceType": "com.reportmaster.config.ReportProperties"
+    },
+    {
+      "name": "app.report.pdf-watermark",
+      "type": "java.lang.Boolean",
+      "description": "Enable watermark on PDF reports",
+      "sourceType": "com.reportmaster.config.ReportProperties"
+    },
+    {
+      "name": "app.report.pdf-watermark-text",
+      "type": "java.lang.String",
+      "sourceType": "com.reportmaster.config.ReportProperties"
+    },
+    {
+      "name": "app.report.retention-hours",
+      "type": "java.lang.Integer",
+      "description": "How many hours before a completed report expires and is deleted",
+      "sourceType": "com.reportmaster.config.ReportProperties"
+    },
+    {
+      "name": "app.report.storage-dir",
+      "type": "java.lang.String",
+      "description": "Directory to store generated report files",
+      "sourceType": "com.reportmaster.config.ReportProperties"
+    },
+    {
+      "name": "app.report.streaming-batch-size",
+      "type": "java.lang.Integer",
+      "description": "Streaming batch size for large datasets",
+      "sourceType": "com.reportmaster.config.ReportProperties"
+    }
+  ],
+  "hints": []
+}

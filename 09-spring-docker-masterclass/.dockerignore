@@ -1,0 +1,44 @@
+# =============================================================
+#  .dockerignore  –  Prevents unnecessary files from entering
+#                    the Docker build context.
+#
+#  Docker concept: The build context is everything sent to the
+#  Docker daemon. A lean .dockerignore:
+#    - Speeds up `docker build` (less data transferred)
+#    - Prevents cache busting from irrelevant file changes
+#    - Avoids accidentally baking secrets into images
+# =============================================================
+
+# Maven build output – we build INSIDE the container
+target/
+!target/masterclass-1.0.0.jar
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+*.class
+
+# Git
+.git/
+.gitignore
+
+# Documentation
+*.md
+docs/
+
+# Local Docker overrides (may contain secrets!)
+docker-compose.override.yml
+.env.local
+.env.*.local
+
+# OS artifacts
+.DS_Store
+Thumbs.db
+
+# Test artifacts
+src/test/
+
+# CI/CD – not needed in the image
+.github/
+Jenkinsfile

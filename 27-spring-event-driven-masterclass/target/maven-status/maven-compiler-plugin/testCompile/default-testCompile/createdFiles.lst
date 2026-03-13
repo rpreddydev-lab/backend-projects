@@ -1,0 +1,5 @@
+com/events/AsyncListenerTest.class
+com/events/SyncListenerIntegrationTest.class
+com/events/EventPublishingTest.class
+com/events/OutboxPatternTest.class
+com/events/SpringEventDrivenApplicationTests.class

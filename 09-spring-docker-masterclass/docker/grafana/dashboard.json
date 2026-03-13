@@ -1,0 +1,78 @@
+{
+  "annotations": { "list": [] },
+  "title": "Spring Boot Docker Masterclass",
+  "uid": "docker-masterclass-dash",
+  "version": 1,
+  "schemaVersion": 36,
+  "refresh": "15s",
+  "time": { "from": "now-30m", "to": "now" },
+  "panels": [
+    {
+      "id": 1, "type": "stat", "title": "App Status (UP/DOWN)",
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
+      "targets": [{ "expr": "up{job=\"spring-boot-app\"}", "legendFormat": "App" }],
+      "options": { "reduceOptions": { "calcs": ["last"] }, "colorMode": "background" },
+      "fieldConfig": { "defaults": { "mappings": [{ "type": "value", "options": { "1": { "text": "UP", "color": "green" }, "0": { "text": "DOWN", "color": "red" } } }] } }
+    },
+    {
+      "id": 2, "type": "stat", "title": "Products Created (total)",
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 0 },
+      "targets": [{ "expr": "app_products_created_total", "legendFormat": "Created" }],
+      "options": { "reduceOptions": { "calcs": ["last"] } }
+    },
+    {
+      "id": 3, "type": "stat", "title": "Products Deleted (total)",
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 0 },
+      "targets": [{ "expr": "app_products_deleted_total", "legendFormat": "Deleted" }],
+      "options": { "reduceOptions": { "calcs": ["last"] } }
+    },
+    {
+      "id": 4, "type": "stat", "title": "Active DB Connections (HikariCP)",
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 0 },
+      "targets": [{ "expr": "hikaricp_connections_active", "legendFormat": "Active" }],
+      "options": { "reduceOptions": { "calcs": ["last"] } }
+    },
+    {
+      "id": 5, "type": "timeseries", "title": "HTTP Request Rate (req/s)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "targets": [{ "expr": "rate(http_server_requests_seconds_count[1m])", "legendFormat": "{{method}} {{uri}} {{status}}" }]
+    },
+    {
+      "id": 6, "type": "timeseries", "title": "HTTP Latency P99 (ms)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "targets": [{ "expr": "histogram_quantile(0.99, rate(http_server_requests_seconds_bucket[1m])) * 1000", "legendFormat": "p99 {{uri}}" }]
+    },
+    {
+      "id": 7, "type": "timeseries", "title": "JVM Heap Used (MB)",
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 12 },
+      "targets": [{ "expr": "jvm_memory_used_bytes{area=\"heap\"} / 1024 / 1024", "legendFormat": "Heap {{id}}" }]
+    },
+    {
+      "id": 8, "type": "timeseries", "title": "JVM GC Pause Duration",
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 12 },
+      "targets": [{ "expr": "rate(jvm_gc_pause_seconds_sum[1m])", "legendFormat": "GC {{cause}}" }]
+    },
+    {
+      "id": 9, "type": "timeseries", "title": "Product Fetch Timer (mean ms)",
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 12 },
+      "targets": [{ "expr": "app_products_fetch_time_seconds_sum / app_products_fetch_time_seconds_count * 1000", "legendFormat": "mean fetch time" }]
+    },
+    {
+      "id": 10, "type": "timeseries", "title": "Redis Cache Hit vs Miss Rate",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 20 },
+      "targets": [
+        { "expr": "rate(cache_gets_total{result=\"hit\"}[1m])",  "legendFormat": "Cache HIT  {{cache}}" },
+        { "expr": "rate(cache_gets_total{result=\"miss\"}[1m])", "legendFormat": "Cache MISS {{cache}}" }
+      ]
+    },
+    {
+      "id": 11, "type": "timeseries", "title": "DB Connection Pool – Active vs Idle",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 20 },
+      "targets": [
+        { "expr": "hikaricp_connections_active",  "legendFormat": "Active" },
+        { "expr": "hikaricp_connections_idle",    "legendFormat": "Idle" },
+        { "expr": "hikaricp_connections_pending", "legendFormat": "Pending" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cloud-masterclass-staging
+  namespace: argocd
+  # Cascade delete: removing this Application also removes the k8s resources
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: cloud-masterclass
+
+  # Source: GitLab repo, staging overlay
+  source:
+    repoURL: https://gitlab.com/your-org/spring-cloud-masterclass.git
+    targetRevision: main
+    path: k8s/overlays/staging
+
+  # Destination: staging namespace in the EKS cluster
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cloud-masterclass-staging
+
+  syncPolicy:
+    # Automated sync for staging (like dev) — allows CI to push manifests
+    automated:
+      prune: true      # delete resources removed from git
+      selfHeal: true   # revert manual kubectl changes
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+    retry:
+      limit: 3
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 2m
+
+  # Health checks — ArgoCD waits for all resources to be healthy
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers:
+        - /spec/replicas  # ignore replica count managed by HPA
+
+  # Notification hooks (add argocd-notifications if configured)
+  # annotations:
+  #   notifications.argoproj.io/subscribe.on-sync-failed.slack: ops-alerts

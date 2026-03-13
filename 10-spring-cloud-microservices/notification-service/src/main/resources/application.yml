@@ -1,0 +1,100 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: notification-service
+  config:
+    import: optional:configserver:${CONFIG_SERVER_URI:http://configuser:configpass@localhost:8888}
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BROKERS:localhost:9092}
+
+  cloud:
+    # ── Spring Cloud Stream ─────────────────────────────────────────────────
+    # Function beans are auto-wired to bindings by name:
+    #   handleOrderEvent   → handleOrderEvent-in-0
+    #   handleOrderCancelled → handleOrderCancelled-in-0
+    function:
+      definition: handleOrderEvent;handleOrderCancelled
+    stream:
+      kafka:
+        binder:
+          brokers: ${KAFKA_BROKERS:localhost:9092}
+          # Tracing headers (traceparent, b3) are propagated via Kafka record headers
+          # Spring Cloud Stream passes them through automatically
+        bindings:
+          handleOrderEvent-in-0:
+            consumer:
+              enable-dlq: true          # On processing error → order-events.DLT
+              dlq-name: order-events.DLT
+              max-attempts: 3
+              back-off-initial-interval: 1000
+              back-off-max-interval: 10000
+          handleOrderCancelled-in-0:
+            consumer:
+              enable-dlq: true
+              dlq-name: order-events.DLT
+      bindings:
+        # Both consumers read from the SAME topic — different consumer groups
+        handleOrderEvent-in-0:
+          destination: order-events
+          group: notification-service       # consumer group = one message per group
+          content-type: application/json
+        handleOrderCancelled-in-0:
+          destination: order-events
+          group: notification-service-cancel
+          content-type: application/json
+        # Cloud Bus
+        springCloudBusInput:
+          destination: spring-cloud-bus
+          group: notification-service
+        springCloudBusOutput:
+          destination: spring-cloud-bus
+    bus:
+      enabled: true
+
+  # Mail (dev: log to console only via fake host)
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USER:noreply@example.com}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: false
+      mail.smtp.starttls.enable: false
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URI:http://eurekauser:eurekapass@localhost:8761/eureka}
+  instance:
+    prefer-ip-address: true
+    lease-renewal-interval-in-seconds: 10
+
+# Notification templates (hot-reloaded via Cloud Bus refresh)
+notification:
+  email:
+    from: ${notification.email.from:noreply@example.com}
+    order-placed-subject: "Your order {orderRef} has been placed!"
+    order-cancelled-subject: "Your order {orderRef} has been cancelled"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,refresh,busrefresh,bindings
+  endpoint:
+    health:
+      show-details: always
+  tracing:
+    sampling:
+      probability: 1.0
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_URL:http://localhost:9411}/api/v2/spans
+
+logging:
+  level:
+    com.microservices.notificationservice: DEBUG
+    org.springframework.cloud.stream: DEBUG

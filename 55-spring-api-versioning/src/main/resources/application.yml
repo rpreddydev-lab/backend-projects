@@ -1,0 +1,38 @@
+server:
+  port: 8127
+
+spring:
+  application:
+    name: spring-api-versioning
+  datasource:
+    url: jdbc:h2:mem:versioningdb
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: true
+
+api:
+  versioning:
+    current: v3
+    supported: v1,v2,v3
+    deprecated: v1
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    com.versioning: DEBUG

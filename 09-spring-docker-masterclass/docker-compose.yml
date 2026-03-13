@@ -1,0 +1,242 @@
+# =============================================================
+#  docker-compose.yml  –  Full development stack
+#
+#  Docker concepts covered:
+#    1. Services         – app, postgres, redis, nginx, prometheus, grafana
+#    2. Networks         – custom bridge network with DNS resolution
+#    3. Volumes          – named volumes for data persistence
+#    4. Health checks    – depends_on with condition: service_healthy
+#    5. Env vars         – environment + env_file patterns
+#    6. Port mapping     – host:container
+#    7. Restart policies – unless-stopped, on-failure
+#    8. Resource limits  – memory/CPU limits
+#    9. Build context    – building app image from local Dockerfile
+#   10. Profiles        – --profile monitoring to start optional services
+#
+#  Usage:
+#    docker compose up -d                          # core stack
+#    docker compose --profile monitoring up -d     # + prometheus + grafana
+#    docker compose logs -f app                   # stream app logs
+#    docker compose exec app sh                   # shell into running container
+#    docker compose down -v                       # stop + remove volumes
+# =============================================================
+
+services:
+
+  # ──────────────────────────────────────────────────────────
+  #  PostgreSQL
+  #  Docker concept: Named volume persists data across restarts
+  # ──────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: masterclass-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-productsdb}
+      POSTGRES_USER: ${POSTGRES_USER:-appuser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-apppassword}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "5432:5432"                      # expose for local tools (DBeaver, etc.)
+    volumes:
+      - postgres_data:/var/lib/postgresql/data   # named volume → data persists
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-appuser} -d ${POSTGRES_DB:-productsdb}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
+  # ──────────────────────────────────────────────────────────
+  #  Redis
+  #  Docker concept: Container-to-container networking via
+  #  Docker DNS (app connects to host "redis", not localhost)
+  # ──────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: masterclass-redis
+    restart: unless-stopped
+    command: >
+      redis-server
+      --requirepass ${REDIS_PASSWORD:-}
+      --maxmemory 256mb
+      --maxmemory-policy allkeys-lru
+      --save 60 1
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data                  # named volume → Redis persistence (RDB)
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+
+  # ──────────────────────────────────────────────────────────
+  #  Spring Boot Application
+  #  Docker concept: Build from local Dockerfile;
+  #  depends_on ensures DB and cache are healthy first.
+  # ──────────────────────────────────────────────────────────
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP_VERSION: ${APP_VERSION:-1.0.0}
+    image: docker-masterclass:${APP_VERSION:-1.0.0}
+    container_name: masterclass-app
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      POSTGRES_DB: ${POSTGRES_DB:-productsdb}
+      POSTGRES_USER: ${POSTGRES_USER:-appuser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-apppassword}
+      REDIS_HOST: redis               # Docker DNS: resolves to the redis container IP
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      APP_VERSION: ${APP_VERSION:-1.0.0}
+      JAVA_OPTS: >-
+        -XX:+UseContainerSupport
+        -XX:MaxRAMPercentage=75.0
+        -Djava.security.egd=file:/dev/./urandom
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy       # wait until postgres passes healthcheck
+      redis:
+        condition: service_healthy       # wait until redis passes healthcheck
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health/liveness || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+          cpus: "1.0"
+
+  # ──────────────────────────────────────────────────────────
+  #  NGINX Reverse Proxy
+  #  Docker concept: nginx proxies to "app:8080" via Docker DNS.
+  #  External clients only see port 80/443 – app port never exposed.
+  # ──────────────────────────────────────────────────────────
+  nginx:
+    image: nginx:1.25-alpine
+    container_name: masterclass-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro   # bind mount (read-only)
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "nginx", "-t"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # ──────────────────────────────────────────────────────────
+  #  Prometheus  (optional – start with --profile monitoring)
+  #  Docker concept: Named volume + bind-mount config file
+  # ──────────────────────────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:v2.50.1
+    container_name: masterclass-prometheus
+    restart: unless-stopped
+    profiles: ["monitoring"]
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=15d'
+      - '--web.enable-lifecycle'
+    networks:
+      - app-network
+    depends_on:
+      - app
+
+  # ──────────────────────────────────────────────────────────
+  #  Grafana  (optional – start with --profile monitoring)
+  #  Docker concept: Environment variables + named volumes
+  # ──────────────────────────────────────────────────────────
+  grafana:
+    image: grafana/grafana:10.3.3
+    container_name: masterclass-grafana
+    restart: unless-stopped
+    profiles: ["monitoring"]
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./docker/grafana/grafana-datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
+      - ./docker/grafana/grafana-dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yml:ro
+      - ./docker/grafana/dashboard.json:/etc/grafana/provisioning/dashboards/docker-masterclass.json:ro
+    networks:
+      - app-network
+    depends_on:
+      - prometheus
+
+# =============================================================
+#  Named Volumes
+#  Docker concept: Data persists even after `docker compose down`
+#  Use `docker compose down -v` to remove volumes too.
+# =============================================================
+volumes:
+  postgres_data:
+    name: masterclass_postgres_data
+    driver: local
+  redis_data:
+    name: masterclass_redis_data
+    driver: local
+  prometheus_data:
+    name: masterclass_prometheus_data
+    driver: local
+  grafana_data:
+    name: masterclass_grafana_data
+    driver: local
+
+# =============================================================
+#  Networks
+#  Docker concept: Custom bridge network
+#    - Containers communicate by service name (DNS)
+#    - Isolated from host network and other Docker networks
+#    - No need to hard-code container IPs
+# =============================================================
+networks:
+  app-network:
+    name: masterclass-network
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16

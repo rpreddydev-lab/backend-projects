@@ -1,0 +1,168 @@
+# =============================================================
+#  docker-stack.yml  –  Docker Swarm deployment
+#
+#  Docker concept: Docker Swarm is Docker's native clustering.
+#  A "stack" is the Swarm equivalent of docker-compose.
+#
+#  Key differences vs docker-compose:
+#    • deploy.replicas  → run N instances across Swarm nodes
+#    • deploy.update_config → rolling updates with zero-downtime
+#    • deploy.restart_policy → fine-grained restart control
+#    • secrets           → Docker Swarm secrets (encrypted at rest)
+#    • configs           → Swarm configs (non-sensitive, like nginx.conf)
+#    • No `build:`       → Swarm only pulls pre-built images
+#
+#  Usage (requires an initialised Swarm):
+#    docker swarm init
+#    docker secret create db_password - <<< "supersecret"
+#    docker secret create redis_password - <<< "redissecret"
+#    docker stack deploy -c docker-stack.yml masterclass
+#    docker stack services masterclass
+#    docker stack ps masterclass
+#    docker service logs masterclass_app
+#    docker stack rm masterclass
+# =============================================================
+
+version: "3.8"
+
+services:
+
+  # ──────────────────────────────────────────────────────────
+  #  Spring Boot App – 2 replicas across Swarm nodes
+  # ──────────────────────────────────────────────────────────
+  app:
+    image: docker-masterclass:1.0.0
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      POSTGRES_DB: productsdb
+      POSTGRES_USER: appuser
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      APP_VERSION: "1.0.0"
+    secrets:
+      - db_password
+      - redis_password
+    networks:
+      - app-overlay
+    deploy:
+      replicas: 2
+      update_config:
+        parallelism: 1           # update 1 replica at a time
+        delay: 10s               # wait 10s between each replica update
+        failure_action: rollback # auto-rollback on failure
+        order: start-first       # start new container before stopping old (zero-downtime)
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+      resources:
+        limits:
+          memory: 512m
+          cpus: "1.0"
+        reservations:
+          memory: 256m
+      placement:
+        constraints:
+          - node.role == worker   # only schedule on worker nodes
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health/liveness || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  # ──────────────────────────────────────────────────────────
+  #  PostgreSQL – single replica (stateful, needs a volume)
+  # ──────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: productsdb
+      POSTGRES_USER: appuser
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password   # ← Swarm secret
+    secrets:
+      - db_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - app-overlay
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager   # pin DB to manager for predictable volume
+      restart_policy:
+        condition: any
+      resources:
+        limits:
+          memory: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U appuser -d productsdb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ──────────────────────────────────────────────────────────
+  #  Redis
+  # ──────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    command: ["sh", "-c", "redis-server --requirepass $$(cat /run/secrets/redis_password) --maxmemory 512mb --maxmemory-policy allkeys-lru"]
+    secrets:
+      - redis_password
+    volumes:
+      - redis_data:/data
+    networks:
+      - app-overlay
+    deploy:
+      replicas: 1
+      resources:
+        limits:
+          memory: 512m
+      restart_policy:
+        condition: any
+
+  # ──────────────────────────────────────────────────────────
+  #  NGINX – using Swarm config (not bind mount)
+  # ──────────────────────────────────────────────────────────
+  nginx:
+    image: nginx:1.25-alpine
+    ports:
+      - "80:80"
+    configs:
+      - source: nginx_config
+        target: /etc/nginx/nginx.conf
+    networks:
+      - app-overlay
+    deploy:
+      replicas: 1
+      update_config:
+        parallelism: 1
+        delay: 5s
+      restart_policy:
+        condition: on-failure
+
+# ── Swarm Secrets ────────────────────────────────────────────
+# Created before deploying: docker secret create db_password - <<< "value"
+secrets:
+  db_password:
+    external: true
+  redis_password:
+    external: true
+
+# ── Swarm Configs ────────────────────────────────────────────
+# Created before deploying: docker config create nginx_config ./docker/nginx/nginx.conf
+configs:
+  nginx_config:
+    external: true
+
+# ── Overlay Network (spans multiple Swarm nodes) ─────────────
+networks:
+  app-overlay:
+    driver: overlay
+    attachable: true    # allows `docker run --network app-overlay` for debugging
+
+# ── Volumes ──────────────────────────────────────────────────
+volumes:
+  postgres_data:
+  redis_data:

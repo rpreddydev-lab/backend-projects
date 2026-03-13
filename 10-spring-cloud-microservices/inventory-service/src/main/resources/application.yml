@@ -1,0 +1,78 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: inventory-service
+  config:
+    import: optional:configserver:${CONFIG_SERVER_URI:http://configuser:configpass@localhost:8888}
+  datasource:
+    url: jdbc:h2:mem:inventory;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      # H2 local: create-drop; overridden to 'validate' via Config Server for PostgreSQL
+      ddl-auto: create-drop
+    show-sql: false
+  flyway:
+    # Disabled for H2 local dev (BIGSERIAL/TIMESTAMPTZ are PostgreSQL-specific)
+    # Re-enabled by Config Server profile for docker/prod PostgreSQL
+    enabled: false
+    locations: classpath:db/migration
+  kafka:
+    bootstrap-servers: ${KAFKA_BROKERS:localhost:9092}
+  cloud:
+    stream:
+      kafka:
+        binder:
+          brokers: ${KAFKA_BROKERS:localhost:9092}
+      bindings:
+        springCloudBusInput:
+          destination: spring-cloud-bus
+          group: inventory-service
+        springCloudBusOutput:
+          destination: spring-cloud-bus
+    bus:
+      enabled: true
+
+# ── Feature flags loaded from Config Server — hot-reloaded via @RefreshScope ──
+inventory:
+  max-reserve-quantity: ${inventory.max-reserve-quantity:100}
+  low-stock-threshold: ${inventory.low-stock-threshold:10}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URI:http://eurekauser:eurekapass@localhost:8761/eureka}
+  instance:
+    prefer-ip-address: true
+    lease-renewal-interval-in-seconds: 10
+
+resilience4j:
+  ratelimiter:
+    instances:
+      reserveStock:
+        limit-for-period: 100
+        limit-refresh-period: 1s
+        timeout-duration: 0
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,refresh,busrefresh
+  endpoint:
+    health:
+      show-details: always
+  tracing:
+    sampling:
+      probability: 1.0
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_URL:http://localhost:9411}/api/v2/spans
+
+logging:
+  level:
+    com.microservices.inventoryservice: DEBUG

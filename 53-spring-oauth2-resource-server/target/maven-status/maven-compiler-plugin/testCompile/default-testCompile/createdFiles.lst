@@ -1,0 +1,3 @@
+com/oauth2/config/TestSecurityConfig.class
+com/oauth2/OAuth2ArticleIntegrationTest.class
+com/oauth2/SpringOauth2ResourceServerApplicationTests.class

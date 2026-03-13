@@ -1,0 +1,40 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:testschedulingdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+
+  quartz:
+    job-store-type: memory
+    auto-startup: true
+    overwrite-existing-jobs: true
+    properties:
+      org:
+        quartz:
+          threadPool:
+            threadCount: 3
+          jobStore:
+            class: org.quartz.simpl.RAMJobStore
+
+# Very short intervals so tests complete quickly
+scheduling:
+  initial-delay-ms: 0      # no initial delay in tests
+  fixed-rate:
+    interval-ms: 500        # 0.5 s — fast enough for Awaitility
+  fixed-delay:
+    interval-ms: 500
+  cron:
+    expression: "*/1 * * * * *"   # every second
+
+logging:
+  level:
+    com.scheduling.masterclass: WARN
+    org.quartz: WARN
+    org.springframework.scheduling: WARN

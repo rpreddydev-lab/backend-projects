@@ -1,0 +1,20 @@
+# =============================================================
+# Kustomize Base — defines all resources
+# Each overlay (dev/staging/prod) references this base and applies patches
+# =============================================================
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: cloud-masterclass
+
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - secret.yaml
+  - deployment.yaml
+  - service.yaml
+  - ingress.yaml
+
+commonLabels:
+  app.kubernetes.io/name: cloud-masterclass
+  app.kubernetes.io/managed-by: kustomize

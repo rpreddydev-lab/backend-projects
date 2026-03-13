@@ -1,0 +1,14 @@
+com/gateway/filter/JwtAuthenticationFilter.class
+com/gateway/filter/ResponseTransformationGatewayFilterFactory.class
+com/gateway/SpringApiGatewayApplication.class
+com/gateway/config/CircuitBreakerConfiguration.class
+com/gateway/config/CorsConfig.class
+com/gateway/filter/RequestTransformationGatewayFilterFactory$Config.class
+com/gateway/filter/CorrelationIdFilter.class
+com/gateway/config/JwtProperties.class
+com/gateway/filter/RequestTransformationGatewayFilterFactory.class
+com/gateway/fallback/FallbackController.class
+com/gateway/health/GatewayHealthIndicator.class
+com/gateway/filter/LoggingGlobalFilter.class
+com/gateway/filter/ResponseTransformationGatewayFilterFactory$Config.class
+com/gateway/config/GatewayRoutesConfig.class

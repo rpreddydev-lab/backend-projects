@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.2.3</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.validation</groupId>
+    <artifactId>spring-validation-masterclass</artifactId>
+    <version>1.0.0</version>
+    <name>spring-validation-masterclass</name>
+    <description>
+        Spring Boot Validation Masterclass — Deep dive into Bean Validation (JSR-380):
+        - Built-in constraints: @NotNull, @NotBlank, @Size, @Min, @Max, @Email, @Pattern
+        - @Valid vs @Validated (groups), method-level validation
+        - Custom ConstraintValidator: reusable annotation-based validators
+        - Cross-field validation: @ScriptAssert, custom class-level constraints
+        - Group sequences: @GroupSequence, ordered validation phases
+        - Nested object validation: @Valid on nested fields and collections
+        - Collection element validation: @Valid on List/Set items
+        - Programmatic validation: Validator.validate() without annotations
+        - ConstraintViolationException handling: GlobalExceptionHandler
+        - Locale-aware error messages with MessageSource
+        - REST API error response structure: field + message + rejected value
+        - Custom error codes and message interpolation
+        - Testing: MockMvc validation, unit testing validators
+    </description>
+
+    <properties>
+        <java.version>21</java.version>
+        <byte-buddy.version>1.15.10</byte-buddy.version>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <argLine>-Dnet.bytebuddy.experimental=true</argLine>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

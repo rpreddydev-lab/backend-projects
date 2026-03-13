@@ -1,0 +1,74 @@
+---
+# ClusterIP Service — internal load balancing within the cluster
+apiVersion: v1
+kind: Service
+metadata:
+  name: cloud-masterclass
+  namespace: cloud-masterclass
+  labels:
+    app: cloud-masterclass
+spec:
+  type: ClusterIP
+  selector:
+    app: cloud-masterclass
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+      protocol: TCP
+
+---
+# ServiceAccount with IRSA annotation
+# IAM Role ARN is injected by Kustomize overlay per environment
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cloud-masterclass-sa
+  namespace: cloud-masterclass
+  annotations:
+    # IRSA: EKS assumes this IAM role for all pods using this service account
+    # The IAM role grants access to S3, SQS, SNS (defined in Terraform)
+    eks.amazonaws.com/role-arn: "PLACEHOLDER_IRSA_ROLE_ARN"
+
+---
+# HorizontalPodAutoscaler — scale out under load
+# Requires metrics-server to be installed in the cluster
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: cloud-masterclass
+  namespace: cloud-masterclass
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: cloud-masterclass
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70   # scale out when avg CPU > 70%
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 80
+
+---
+# PodDisruptionBudget — ensures availability during node maintenance
+# At least 1 pod must be available at all times
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: cloud-masterclass
+  namespace: cloud-masterclass
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: cloud-masterclass

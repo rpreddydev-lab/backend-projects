@@ -1,0 +1,5 @@
+com/audit/EmployeeAuditTest.class
+com/audit/AuditControllerTest.class
+com/audit/SpringAuditApplicationTests.class
+com/audit/JpaAuditingFieldsTest.class
+com/audit/SoftDeleteTest.class

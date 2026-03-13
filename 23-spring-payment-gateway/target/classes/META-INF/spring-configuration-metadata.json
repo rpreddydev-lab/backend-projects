@@ -1,0 +1,93 @@
+{
+  "groups": [
+    {
+      "name": "app.payment",
+      "type": "com.paymentgateway.config.PaymentProperties",
+      "sourceType": "com.paymentgateway.config.PaymentProperties"
+    }
+  ],
+  "properties": [
+    {
+      "name": "app.payment.async-pool-size",
+      "type": "java.lang.Integer",
+      "sourceType": "com.paymentgateway.config.PaymentProperties"
+    },
+    {
+      "name": "app.payment.idempotency-cache-ttl-minutes",
+      "type": "java.lang.Integer",
+      "sourceType": "com.paymentgateway.config.PaymentProperties"
+    },
+    {
+      "name": "app.payment.max-retry-attempts",
+      "type": "java.lang.Integer",
+      "sourceType": "com.paymentgateway.config.PaymentProperties"
+    },
+    {
+      "name": "app.payment.payment-timeout-minutes",
+      "type": "java.lang.Integer",
+      "sourceType": "com.paymentgateway.config.PaymentProperties"
+    },
+    {
+      "name": "app.payment.paypal-client-id",
+      "type": "java.lang.String",
+      "sourceType": "com.paymentgateway.config.PaymentProperties"
+    },
+    {
+      "name": "app.payment.paypal-client-secret",
+      "type": "java.lang.String",
+      "sourceType": "com.paymentgateway.config.PaymentProperties"
+    },
+    {
+      "name": "app.payment.paypal-mode",
+      "type": "java.lang.String",
+      "sourceType": "com.paymentgateway.config.PaymentProperties"
+    },
+    {
+      "name": "app.payment.provider",
+      "type": "com.paymentgateway.domain.PaymentProvider",
+      "description": "Active provider",
+      "sourceType": "com.paymentgateway.config.PaymentProperties"
+    },
+    {
+      "name": "app.payment.razorpay-key-id",
+      "type": "java.lang.String",
+      "sourceType": "com.paymentgateway.config.PaymentProperties"
+    },
+    {
+      "name": "app.payment.razorpay-key-secret",
+      "type": "java.lang.String",
+      "sourceType": "com.paymentgateway.config.PaymentProperties"
+    },
+    {
+      "name": "app.payment.razorpay-webhook-secret",
+      "type": "java.lang.String",
+      "sourceType": "com.paymentgateway.config.PaymentProperties"
+    },
+    {
+      "name": "app.payment.retry-delay-minutes",
+      "type": "java.lang.Integer",
+      "sourceType": "com.paymentgateway.config.PaymentProperties"
+    },
+    {
+      "name": "app.payment.stripe-publishable-key",
+      "type": "java.lang.String",
+      "sourceType": "com.paymentgateway.config.PaymentProperties"
+    },
+    {
+      "name": "app.payment.stripe-secret-key",
+      "type": "java.lang.String",
+      "sourceType": "com.paymentgateway.config.PaymentProperties"
+    },
+    {
+      "name": "app.payment.stripe-webhook-secret",
+      "type": "java.lang.String",
+      "sourceType": "com.paymentgateway.config.PaymentProperties"
+    },
+    {
+      "name": "app.payment.webhook-retry-attempts",
+      "type": "java.lang.Integer",
+      "sourceType": "com.paymentgateway.config.PaymentProperties"
+    }
+  ],
+  "hints": []
+}

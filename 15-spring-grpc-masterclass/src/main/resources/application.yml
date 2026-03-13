@@ -1,0 +1,24 @@
+server:
+  port: 8095
+
+spring:
+  application:
+    name: spring-grpc-masterclass
+  datasource:
+    url: jdbc:h2:mem:grpcdb;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+
+grpc:
+  server:
+    port: 9090
+    reflection-service-enabled: true  # enables grpcurl / BloomRPC discovery
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

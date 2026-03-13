@@ -1,0 +1,291 @@
+# =============================================================
+# GitLab CI/CD Pipeline — Production-Grade GitOps Pipeline
+#
+# Stages:
+#   1. test      — unit tests + integration tests
+#   2. build     — Maven build + Docker image
+#   3. push      — push image to ECR (or GitLab Container Registry)
+#   4. scan      — Trivy vulnerability scan
+#   5. deploy-dev     — auto-deploy to dev (GitOps: updates image tag in git)
+#   6. deploy-staging — auto-deploy to staging after dev passes smoke tests
+#   7. deploy-prod    — manual gate, requires release manager approval
+#
+# GitOps pattern: this pipeline does NOT call kubectl directly.
+# Instead, it updates the image tag in the k8s/overlays directory
+# and commits the change. ArgoCD watches the repo and auto-syncs.
+# =============================================================
+
+variables:
+  # Application
+  APP_NAME: "cloud-masterclass"
+  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
+  MAVEN_CLI_OPTS: "--batch-mode --no-transfer-progress"
+
+  # AWS / ECR
+  AWS_REGION: "us-east-1"
+  ECR_REGISTRY: "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+  IMAGE_NAME: "${ECR_REGISTRY}/${APP_NAME}"
+  IMAGE_TAG: "${CI_COMMIT_SHORT_SHA}"
+
+  # Docker
+  DOCKER_DRIVER: overlay2
+  DOCKER_BUILDKIT: "1"
+
+  # GitOps
+  GITOPS_REPO: "${CI_SERVER_URL}/${CI_PROJECT_PATH}"
+
+stages:
+  - test
+  - build
+  - push
+  - scan
+  - update-manifest
+  - deploy-dev
+  - smoke-test
+  - deploy-staging
+  - deploy-prod
+
+# ---------------------------------------------------------------
+# Cache Maven dependencies across pipelines
+# ---------------------------------------------------------------
+.maven-cache: &maven-cache
+  cache:
+    key:
+      files:
+        - pom.xml
+    paths:
+      - .m2/repository
+    policy: pull-push
+
+# ---------------------------------------------------------------
+# Stage: test
+# ---------------------------------------------------------------
+unit-tests:
+  stage: test
+  image: eclipse-temurin:21-jdk-alpine
+  <<: *maven-cache
+  script:
+    - ./mvnw $MAVEN_CLI_OPTS test
+  artifacts:
+    reports:
+      junit: target/surefire-reports/TEST-*.xml
+    paths:
+      - target/surefire-reports/
+    expire_in: 7 days
+  coverage: '/Total.*?([0-9]{1,3})%/'
+
+integration-tests:
+  stage: test
+  image: eclipse-temurin:21-jdk-alpine
+  services:
+    - docker:dind
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+  <<: *maven-cache
+  script:
+    - ./mvnw $MAVEN_CLI_OPTS verify -P integration-test
+  artifacts:
+    reports:
+      junit: target/failsafe-reports/TEST-*.xml
+    expire_in: 7 days
+
+# ---------------------------------------------------------------
+# Stage: build
+# ---------------------------------------------------------------
+build:
+  stage: build
+  image: eclipse-temurin:21-jdk-alpine
+  <<: *maven-cache
+  script:
+    - ./mvnw $MAVEN_CLI_OPTS package -DskipTests
+    - echo "JAR built successfully"
+  artifacts:
+    paths:
+      - target/*.jar
+    expire_in: 1 day
+
+docker-build:
+  stage: build
+  image: docker:24
+  services:
+    - docker:24-dind
+  needs: [build]
+  script:
+    - docker build
+        --build-arg BUILD_DATE=$(date -u +'%Y-%m-%dT%H:%M:%SZ')
+        --build-arg GIT_COMMIT=${CI_COMMIT_SHA}
+        --cache-from ${IMAGE_NAME}:latest
+        -t ${IMAGE_NAME}:${IMAGE_TAG}
+        -t ${IMAGE_NAME}:latest
+        .
+    - docker save ${IMAGE_NAME}:${IMAGE_TAG} -o image.tar
+  artifacts:
+    paths:
+      - image.tar
+    expire_in: 1 hour
+
+# ---------------------------------------------------------------
+# Stage: push (to ECR)
+# ---------------------------------------------------------------
+push-to-ecr:
+  stage: push
+  image:
+    name: amazon/aws-cli:2.x
+    entrypoint: [""]
+  needs: [docker-build]
+  before_script:
+    - aws ecr get-login-password --region $AWS_REGION |
+        docker login --username AWS --password-stdin $ECR_REGISTRY
+    - aws ecr describe-repositories --repository-names $APP_NAME ||
+        aws ecr create-repository --repository-name $APP_NAME
+  script:
+    - docker load -i image.tar
+    - docker push ${IMAGE_NAME}:${IMAGE_TAG}
+    - docker push ${IMAGE_NAME}:latest
+    - echo "IMAGE_TAG=${IMAGE_TAG}" >> variables.env
+  artifacts:
+    reports:
+      dotenv: variables.env
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "develop"
+
+# ---------------------------------------------------------------
+# Stage: scan (Trivy vulnerability scan)
+# ---------------------------------------------------------------
+trivy-scan:
+  stage: scan
+  image:
+    name: aquasec/trivy:latest
+    entrypoint: [""]
+  needs: [push-to-ecr]
+  script:
+    - trivy image
+        --exit-code 0
+        --severity HIGH,CRITICAL
+        --format json
+        --output trivy-report.json
+        ${IMAGE_NAME}:${IMAGE_TAG}
+    - trivy image
+        --exit-code 1
+        --severity CRITICAL
+        --ignore-unfixed
+        ${IMAGE_NAME}:${IMAGE_TAG}
+  artifacts:
+    when: always
+    paths:
+      - trivy-report.json
+    expire_in: 30 days
+  allow_failure: true  # set to false to enforce zero CRITICAL CVEs
+
+# ---------------------------------------------------------------
+# Stage: update-manifest (GitOps — update image tag in k8s overlay)
+# ---------------------------------------------------------------
+update-dev-manifest:
+  stage: update-manifest
+  image: alpine/git:latest
+  needs: [push-to-ecr]
+  script:
+    # Configure git
+    - git config user.email "ci@cloud-masterclass.com"
+    - git config user.name "GitLab CI"
+    # Update the image tag in the dev kustomization
+    - |
+      cd k8s/overlays/dev
+      # Update the image tag using kustomize edit
+      apk add --no-cache kustomize
+      kustomize edit set image cloud-masterclass=${IMAGE_NAME}:${IMAGE_TAG}
+    # Commit and push the change — ArgoCD will detect and sync
+    - git add k8s/overlays/dev/kustomization.yaml
+    - git commit -m "ci: update dev image to ${IMAGE_TAG} [skip ci]"
+    - git push https://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git HEAD:${CI_COMMIT_BRANCH}
+  rules:
+    - if: $CI_COMMIT_BRANCH == "develop"
+
+# ---------------------------------------------------------------
+# Stage: deploy-dev (trigger ArgoCD sync)
+# ---------------------------------------------------------------
+deploy-dev:
+  stage: deploy-dev
+  image: argoproj/argocd:latest
+  needs: [update-dev-manifest]
+  environment:
+    name: development
+    url: https://dev-api.cloud-masterclass.example.com
+  script:
+    - argocd app sync cloud-masterclass-dev
+        --server $ARGOCD_SERVER
+        --auth-token $ARGOCD_AUTH_TOKEN
+        --insecure
+        --timeout 180
+    - argocd app wait cloud-masterclass-dev
+        --health
+        --timeout 300
+        --server $ARGOCD_SERVER
+        --auth-token $ARGOCD_AUTH_TOKEN
+  rules:
+    - if: $CI_COMMIT_BRANCH == "develop"
+
+# ---------------------------------------------------------------
+# Stage: smoke-test
+# ---------------------------------------------------------------
+smoke-test-dev:
+  stage: smoke-test
+  image: curlimages/curl:latest
+  needs: [deploy-dev]
+  script:
+    - curl -f https://dev-api.cloud-masterclass.example.com/actuator/health
+    - curl -f https://dev-api.cloud-masterclass.example.com/api/v1/aws/info
+    - echo "Smoke tests passed for dev"
+  rules:
+    - if: $CI_COMMIT_BRANCH == "develop"
+
+# ---------------------------------------------------------------
+# Stage: deploy-staging (after smoke tests pass)
+# ---------------------------------------------------------------
+update-staging-manifest:
+  stage: deploy-staging
+  image: alpine/git:latest
+  needs: [smoke-test-dev]
+  script:
+    - git config user.email "ci@cloud-masterclass.com"
+    - git config user.name "GitLab CI"
+    - |
+      cd k8s/overlays/staging
+      apk add --no-cache kustomize
+      kustomize edit set image cloud-masterclass=${IMAGE_NAME}:${IMAGE_TAG}
+    - git add k8s/overlays/staging/kustomization.yaml
+    - git commit -m "ci: update staging image to ${IMAGE_TAG} [skip ci]"
+    - git push https://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git HEAD:${CI_COMMIT_BRANCH}
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+
+# ---------------------------------------------------------------
+# Stage: deploy-prod (MANUAL gate — release manager approves)
+# ---------------------------------------------------------------
+update-prod-manifest:
+  stage: deploy-prod
+  image: alpine/git:latest
+  needs: [update-staging-manifest]
+  when: manual                    # requires human to click "Run" in GitLab UI
+  allow_failure: false            # pipeline stays blocked until approved
+  environment:
+    name: production
+    url: https://api.cloud-masterclass.example.com
+  script:
+    - git config user.email "ci@cloud-masterclass.com"
+    - git config user.name "GitLab CI"
+    - |
+      cd k8s/overlays/prod
+      apk add --no-cache kustomize
+      kustomize edit set image cloud-masterclass=${IMAGE_NAME}:${IMAGE_TAG}
+    - git add k8s/overlays/prod/kustomization.yaml
+    - git commit -m "release: deploy ${IMAGE_TAG} to production [skip ci]"
+    - git push https://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git HEAD:${CI_COMMIT_BRANCH}
+    # Manually trigger ArgoCD sync for prod (since it has no automated sync)
+    - argocd app sync cloud-masterclass-prod
+        --server $ARGOCD_SERVER
+        --auth-token $ARGOCD_AUTH_TOKEN
+        --insecure
+        --timeout 300
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"

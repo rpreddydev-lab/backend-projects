@@ -1,0 +1,4 @@
+com/kafka/masterclass/consumer/OrderConsumerIntegrationTest.class
+com/kafka/masterclass/integration/OrderEndToEndTest.class
+com/kafka/masterclass/streams/OrderStreamTopologyTest.class
+com/kafka/masterclass/producer/OrderProducerIntegrationTest.class

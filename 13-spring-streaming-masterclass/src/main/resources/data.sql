@@ -1,0 +1,22 @@
+-- Seed product data for demo / integration tests
+INSERT INTO products (name, category, price, stock_quantity, description, available) VALUES
+    ('MacBook Pro 14"',     'Laptops',     1999.99,  50,  'Apple M3 chip, 16GB RAM',           TRUE),
+    ('Dell XPS 15',         'Laptops',     1499.99,  35,  'Intel Core i9, 32GB RAM',            TRUE),
+    ('Sony WH-1000XM5',     'Headphones',  349.99,  120,  'Noise-cancelling wireless',          TRUE),
+    ('Apple AirPods Pro',   'Headphones',  249.99,  200,  'Active noise cancellation',          TRUE),
+    ('Samsung 4K Monitor',  'Monitors',    699.99,   40,  '27-inch UHD IPS panel',              TRUE),
+    ('LG UltraWide 34"',    'Monitors',    899.99,   25,  '34-inch curved ultrawide',           TRUE),
+    ('Logitech MX Keys',    'Keyboards',   119.99,   80,  'Wireless illuminated keyboard',      TRUE),
+    ('Mechanical KB Pro',   'Keyboards',    89.99,   60,  'Cherry MX Blue switches',            TRUE),
+    ('Razer DeathAdder',    'Mice',         69.99,  150,  '20000 DPI gaming mouse',             TRUE),
+    ('Logitech MX Master',  'Mice',         99.99,  100,  'Advanced wireless mouse',            TRUE),
+    ('USB-C Hub 7-in-1',    'Accessories',  49.99,  300,  'HDMI, USB-A, SD card reader',        TRUE),
+    ('Anker 65W Charger',   'Accessories',  35.99,  400,  'GaN fast charger',                   TRUE),
+    ('iPad Pro 12.9"',      'Tablets',    1099.99,   45,  'M2 chip, Liquid Retina display',     TRUE),
+    ('Samsung Tab S9',      'Tablets',     799.99,   55,  'Dynamic AMOLED 2X display',          TRUE),
+    ('RTX 4090',            'GPU',        1599.99,   15,  'NVIDIA GeForce RTX 4090 24GB',       TRUE),
+    ('RX 7900 XTX',         'GPU',        1099.99,   20,  'AMD Radeon RX 7900 XTX',             TRUE),
+    ('Intel Core i9-14900K','CPU',         589.99,   30,  '24-core desktop processor',          TRUE),
+    ('AMD Ryzen 9 7950X',   'CPU',         699.99,   28,  '16-core 32-thread processor',        TRUE),
+    ('1TB NVMe SSD',        'Storage',     109.99,  200,  'Samsung 990 Pro PCIe 4.0',           TRUE),
+    ('2TB External SSD',    'Storage',     149.99,  180,  'Portable USB-C SSD',                 FALSE);

@@ -1,0 +1,33 @@
+# =============================================================
+#  docker/prometheus/prometheus.yml
+#
+#  Docker concept: Prometheus is in the same Docker network.
+#  It scrapes the Spring Boot app using the Docker service name
+#  "app" (port 8080, path /actuator/prometheus).
+# =============================================================
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    environment: 'docker-compose'
+
+scrape_configs:
+
+  # ── Spring Boot App ─────────────────────────────────────────
+  - job_name: 'spring-boot-app'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['app:8080']      # Docker DNS: "app" = Spring Boot container
+        labels:
+          application: 'docker-masterclass'
+
+  # ── Prometheus itself ────────────────────────────────────────
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # ── NGINX (if nginx-prometheus-exporter is added) ────────────
+  # - job_name: 'nginx'
+  #   static_configs:
+  #     - targets: ['nginx-exporter:9113']

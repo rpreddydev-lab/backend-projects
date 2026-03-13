@@ -1,0 +1,22 @@
+{
+  "type": "record",
+  "name": "OrderEvent",
+  "namespace": "com.kafka.masterclass.avro",
+  "doc": "Avro schema for order events — demonstrates Schema Registry integration",
+  "fields": [
+    {"name": "orderId",      "type": "string",  "doc": "Unique order identifier (UUID)"},
+    {"name": "customerId",   "type": "string",  "doc": "Customer identifier"},
+    {"name": "productId",    "type": "string",  "doc": "Product SKU"},
+    {"name": "quantity",     "type": "int",     "doc": "Number of units ordered"},
+    {"name": "price",        "type": "double",  "doc": "Unit price"},
+    {"name": "status",       "type": {"type": "enum", "name": "OrderStatus",
+                                      "symbols": ["CREATED","CONFIRMED","SHIPPED","DELIVERED","CANCELLED"]},
+                             "doc": "Order lifecycle status"},
+    {"name": "createdAt",    "type": "long",    "logicalType": "timestamp-millis",
+                             "doc": "Order creation epoch millis"},
+    {"name": "region",       "type": ["null", "string"], "default": null,
+                             "doc": "Shipping region (nullable — demonstrates schema evolution)"},
+    {"name": "metadata",     "type": {"type": "map", "values": "string"}, "default": {},
+                             "doc": "Arbitrary key-value metadata"}
+  ]
+}

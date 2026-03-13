@@ -1,0 +1,126 @@
+# =============================================================
+#  k8s/deployment.yml
+#
+#  Docker → K8s concept mapping:
+#    docker run          → Pod
+#    docker-compose up   → Deployment (manages ReplicaSets)
+#    HEALTHCHECK         → livenessProbe + readinessProbe
+#    --memory / --cpus   → resources.limits
+#    -e ENV_VAR=val      → env (from ConfigMap / Secret)
+#    -v volume           → volumeMounts + PersistentVolumeClaim
+#    --restart           → restartPolicy + Deployment strategy
+# =============================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: spring-app
+  namespace: docker-masterclass
+  labels:
+    app: spring-app
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: spring-app
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: spring-app
+    spec:
+      # Security context – run as non-root (same as Dockerfile USER instruction)
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+
+      containers:
+        - name: spring-app
+          image: docker-masterclass:1.0.0
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+
+          # Inject ConfigMap as env vars
+          envFrom:
+            - configMapRef:
+                name: app-config
+            - secretRef:
+                name: app-secrets
+
+          # Additional env vars
+          env:
+            - name: DATABASE_URL
+              value: "jdbc:postgresql://postgres-service:5432/$(POSTGRES_DB)"
+            - name: DATABASE_USER
+              valueFrom:
+                secretKeyRef:
+                  name: app-secrets
+                  key: POSTGRES_USER
+            - name: DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: app-secrets
+                  key: POSTGRES_PASSWORD
+            - name: REDIS_HOST
+              value: "redis-service"
+
+          # Resource limits (K8s equivalent of docker --memory and --cpus)
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "250m"
+            limits:
+              memory: "512Mi"
+              cpu: "1000m"
+
+          # Liveness probe (= Docker HEALTHCHECK)
+          # If this fails → container restarted
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+
+          # Readiness probe
+          # If this fails → pod removed from Service endpoints (no traffic)
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+
+          # Startup probe – gives the app time to initialize
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            failureThreshold: 12   # 120s total startup time
+
+          # Read-only filesystem (security hardening)
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+
+          # Tmp dir needed by the JVM when readOnlyRootFilesystem=true
+          volumeMounts:
+            - name: tmp-dir
+              mountPath: /tmp
+
+      volumes:
+        - name: tmp-dir
+          emptyDir: {}

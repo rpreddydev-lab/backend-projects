@@ -1,0 +1,168 @@
+server:
+  port: 8102
+
+spring:
+  application:
+    name: spring-api-gateway-advanced
+
+  # ─── Cloud Gateway ───────────────────────────────────────────────────────────
+  cloud:
+    gateway:
+      # Global filters applied to every route
+      default-filters:
+        - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
+        # Custom filter: add X-Served-By response header to every route
+        - ResponseTransformation=X-Served-By, api-gateway
+
+      globalcors:
+        corsConfigurations:
+          '[/**]':
+            allowedOrigins: "*"
+            allowedMethods: "*"
+            allowedHeaders: "*"
+            exposedHeaders: "X-Correlation-ID,X-Gateway-Version"
+
+      # ─── YAML-based Routes ────────────────────────────────────────────────────
+      routes:
+
+        # ── User Service ─────────────────────────────────────────────────────────
+        - id: user-service
+          uri: lb://user-service
+          predicates:
+            - Path=/api/v1/users/**
+          filters:
+            - StripPrefix=2                                # removes /api/v1
+            - AddRequestHeader=X-Internal-Source, gateway
+            - RequestTransformation=X-Service-Id, user-service
+            - name: CircuitBreaker
+              args:
+                name: user-service-cb
+                fallbackUri: forward:/fallback/user-service
+            - name: Retry
+              args:
+                retries: 3
+                statuses: BAD_GATEWAY, SERVICE_UNAVAILABLE, GATEWAY_TIMEOUT
+                methods: GET
+                backoff:
+                  firstBackoff: 50ms
+                  maxBackoff: 500ms
+                  factor: 2
+                  basedOnPreviousValue: false
+
+        # ── Order Service ────────────────────────────────────────────────────────
+        - id: order-service
+          uri: lb://order-service
+          predicates:
+            - Path=/api/v1/orders/**
+          filters:
+            - StripPrefix=2
+            - AddRequestHeader=X-Internal-Source, gateway
+            - RequestTransformation=X-Service-Id, order-service
+            - name: CircuitBreaker
+              args:
+                name: order-service-cb
+                fallbackUri: forward:/fallback/order-service
+            - name: Retry
+              args:
+                retries: 2
+                statuses: BAD_GATEWAY, SERVICE_UNAVAILABLE
+                methods: GET
+
+        # ── Product Service ──────────────────────────────────────────────────────
+        - id: product-service
+          uri: lb://product-service
+          predicates:
+            - Path=/api/v1/products/**
+          filters:
+            - StripPrefix=2
+            - AddRequestHeader=X-Internal-Source, gateway
+            - RequestTransformation=X-Service-Id, product-service
+            - RewritePath=/api/v1/products/(?<segment>.*), /products/${segment}
+            - name: CircuitBreaker
+              args:
+                name: product-service-cb
+                fallbackUri: forward:/fallback/product-service
+
+        # ── Auth Service (public — no JWT required) ──────────────────────────────
+        - id: auth-service
+          uri: lb://auth-service
+          predicates:
+            - Path=/auth/**
+          filters:
+            - StripPrefix=0
+            - AddRequestHeader=X-Internal-Source, gateway-auth
+
+        # ── Public API ───────────────────────────────────────────────────────────
+        - id: public-service
+          uri: lb://public-service
+          predicates:
+            - Path=/public/**
+          filters:
+            - StripPrefix=0
+
+        # ── WireMock test backend (test profile only) ────────────────────────────
+        - id: test-backend
+          uri: http://localhost:${test.wiremock.port:9090}
+          predicates:
+            - Path=/test/**
+          filters:
+            - StripPrefix=1
+
+  # ─── Redis (rate limiting backend) ────────────────────────────────────────────
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 2s
+
+# ─── JWT ──────────────────────────────────────────────────────────────────────
+gateway:
+  jwt:
+    secret: "test-secret-key-that-is-at-least-32-characters-long!"
+    expiration-ms: 3600000
+
+# ─── Resilience4j ─────────────────────────────────────────────────────────────
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        sliding-window-size: 10
+        failure-rate-threshold: 60
+        wait-duration-in-open-state: 30s
+        permitted-number-of-calls-in-half-open-state: 3
+    instances:
+      user-service-cb:
+        base-config: default
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 20s
+      order-service-cb:
+        base-config: default
+      product-service-cb:
+        base-config: default
+  timelimiter:
+    configs:
+      default:
+        timeout-duration: 10s
+    instances:
+      user-service-cb:
+        timeout-duration: 5s
+      order-service-cb:
+        timeout-duration: 8s
+
+# ─── Actuator ─────────────────────────────────────────────────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,gateway
+  endpoint:
+    health:
+      show-details: always
+    gateway:
+      enabled: true
+
+# ─── Logging ──────────────────────────────────────────────────────────────────
+logging:
+  level:
+    com.gateway: DEBUG
+    org.springframework.cloud.gateway: INFO

@@ -1,0 +1,15 @@
+{{- if .Values.pdb.enabled }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "cloud-masterclass.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "cloud-masterclass.labels" . | nindent 4 }}
+spec:
+  # Ensure at least 1 pod is always available during node drains / upgrades
+  minAvailable: {{ .Values.pdb.minAvailable }}
+  selector:
+    matchLabels:
+      {{- include "cloud-masterclass.selectorLabels" . | nindent 6 }}
+{{- end }}

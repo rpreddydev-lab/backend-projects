@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <title>Welcome to EmailMaster</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f4f6f8; margin: 0; padding: 0; }
+    .container { max-width: 600px; margin: 40px auto; background: #ffffff;
+                 border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.1); }
+    .header { background: #4f46e5; padding: 32px; text-align: center; }
+    .header h1 { color: #fff; margin: 0; font-size: 26px; }
+    .body { padding: 32px; color: #374151; }
+    .body p { line-height: 1.7; }
+    .cta { display: inline-block; margin-top: 24px; padding: 12px 28px;
+           background: #4f46e5; color: #fff; text-decoration: none;
+           border-radius: 6px; font-weight: bold; }
+    .footer { background: #f9fafb; padding: 16px; text-align: center;
+              font-size: 12px; color: #9ca3af; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>Welcome aboard, <span th:text="${name}">User</span>! 🎉</h1>
+  </div>
+  <div class="body">
+    <p>Hi <strong th:text="${name}">there</strong>,</p>
+    <p>
+      We're thrilled to have you as part of the <strong>EmailMaster</strong> community.
+      Your account has been created successfully and you're ready to get started.
+    </p>
+    <p>Here's what you can do next:</p>
+    <ul>
+      <li>Complete your profile</li>
+      <li>Explore the dashboard</li>
+      <li>Invite your team</li>
+    </ul>
+    <a class="cta" th:href="${baseUrl + '/dashboard'}">Go to Dashboard</a>
+
+    <p style="margin-top:32px;">
+      If you have any questions, just reply to this email — we're always happy to help.
+    </p>
+    <p>Cheers,<br/>The EmailMaster Team</p>
+  </div>
+  <div class="footer">
+    <p>© 2024 EmailMaster · <a th:href="${baseUrl + '/unsubscribe?token=' + token}" href="#">Unsubscribe</a></p>
+  </div>
+</div>
+</body>
+</html>

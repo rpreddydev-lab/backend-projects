@@ -1,0 +1,14 @@
+# Mock JwtDecoder from TestSecurityConfig — no live Keycloak needed
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri:   # intentionally blank; auto-config skipped; TestSecurityConfig provides JwtDecoder
+  jpa:
+    show-sql: true
+
+logging:
+  level:
+    com.oauth2: DEBUG
+    org.springframework.security: WARN

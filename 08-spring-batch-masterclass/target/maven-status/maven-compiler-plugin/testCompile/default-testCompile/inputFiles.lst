@@ -1,0 +1,8 @@
+/Users/raygapu/purushotham/projects/08-spring-batch-masterclass/src/test/java/com/batchmaster/job/PartitionedReportJobTest.java
+/Users/raygapu/purushotham/projects/08-spring-batch-masterclass/src/test/java/com/batchmaster/job/ProductImportJobTest.java
+/Users/raygapu/purushotham/projects/08-spring-batch-masterclass/src/test/java/com/batchmaster/processor/ProductEnrichmentProcessorTest.java
+/Users/raygapu/purushotham/projects/08-spring-batch-masterclass/src/test/java/com/batchmaster/job/TransactionStagingJobTest.java
+/Users/raygapu/purushotham/projects/08-spring-batch-masterclass/src/test/java/com/batchmaster/controller/BatchJobControllerTest.java
+/Users/raygapu/purushotham/projects/08-spring-batch-masterclass/src/test/java/com/batchmaster/job/CustomerImportJobTest.java
+/Users/raygapu/purushotham/projects/08-spring-batch-masterclass/src/test/java/com/batchmaster/processor/ProductValidatingProcessorTest.java
+/Users/raygapu/purushotham/projects/08-spring-batch-masterclass/src/test/java/com/batchmaster/processor/CustomerTierEnrichmentProcessorTest.java
