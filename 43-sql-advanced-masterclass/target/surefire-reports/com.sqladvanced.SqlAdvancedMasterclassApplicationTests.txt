@@ -1,4 +1,0 @@
--------------------------------------------------------------------------------
-Test set: com.sqladvanced.SqlAdvancedMasterclassApplicationTests
--------------------------------------------------------------------------------
-Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.324 s -- in com.sqladvanced.SqlAdvancedMasterclassApplicationTests

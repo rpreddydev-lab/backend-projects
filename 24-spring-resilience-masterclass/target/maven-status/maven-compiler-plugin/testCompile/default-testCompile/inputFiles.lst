@@ -1,6 +1,0 @@
-/Users/raygapu/purushotham/projects/24-spring-resilience-masterclass/src/test/java/com/resilience/SpringResilienceApplicationTests.java
-/Users/raygapu/purushotham/projects/24-spring-resilience-masterclass/src/test/java/com/resilience/RateLimiterTest.java
-/Users/raygapu/purushotham/projects/24-spring-resilience-masterclass/src/test/java/com/resilience/RetryTest.java
-/Users/raygapu/purushotham/projects/24-spring-resilience-masterclass/src/test/java/com/resilience/TimeLimiterTest.java
-/Users/raygapu/purushotham/projects/24-spring-resilience-masterclass/src/test/java/com/resilience/BulkheadTest.java
-/Users/raygapu/purushotham/projects/24-spring-resilience-masterclass/src/test/java/com/resilience/CircuitBreakerTest.java

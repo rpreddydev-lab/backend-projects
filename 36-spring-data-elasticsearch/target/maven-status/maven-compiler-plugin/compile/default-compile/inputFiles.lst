@@ -1,8 +1,0 @@
-/Users/raygapu/purushotham/projects/36-spring-data-elasticsearch/src/main/java/com/elasticsearch/api/ProductController.java
-/Users/raygapu/purushotham/projects/36-spring-data-elasticsearch/src/main/java/com/elasticsearch/document/Product.java
-/Users/raygapu/purushotham/projects/36-spring-data-elasticsearch/src/main/java/com/elasticsearch/service/ProductService.java
-/Users/raygapu/purushotham/projects/36-spring-data-elasticsearch/src/main/java/com/elasticsearch/dto/SearchResponse.java
-/Users/raygapu/purushotham/projects/36-spring-data-elasticsearch/src/main/java/com/elasticsearch/dto/ProductRequest.java
-/Users/raygapu/purushotham/projects/36-spring-data-elasticsearch/src/main/java/com/elasticsearch/api/GlobalExceptionHandler.java
-/Users/raygapu/purushotham/projects/36-spring-data-elasticsearch/src/main/java/com/elasticsearch/repository/ProductRepository.java
-/Users/raygapu/purushotham/projects/36-spring-data-elasticsearch/src/main/java/com/elasticsearch/SpringDataElasticsearchApplication.java

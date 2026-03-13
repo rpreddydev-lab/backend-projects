@@ -1,4 +1,0 @@
-singleServerConfig:
-  address: "redis://localhost:6379"
-  connectionPoolSize: 4
-  connectionMinimumIdleSize: 1

@@ -1,5 +1,0 @@
-com/ratelimiting/service/RateLimitServiceTest.class
-com/ratelimiting/SpringRateLimitingApplicationTests.class
-com/ratelimiting/api/DemoControllerTest$TestConfig.class
-com/ratelimiting/api/DemoControllerTest.class
-com/ratelimiting/service/TokenBucketRateLimiterTest.class

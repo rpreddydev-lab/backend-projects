@@ -1,4 +1,0 @@
--------------------------------------------------------------------------------
-Test set: com.websocket.service.RedisMessageSubscriberTest
--------------------------------------------------------------------------------
-Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.040 s -- in com.websocket.service.RedisMessageSubscriberTest

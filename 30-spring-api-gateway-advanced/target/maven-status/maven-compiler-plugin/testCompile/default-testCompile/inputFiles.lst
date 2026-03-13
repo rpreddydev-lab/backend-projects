@@ -1,6 +1,0 @@
-/Users/raygapu/purushotham/projects/30-spring-api-gateway-advanced/src/test/java/com/gateway/SpringApiGatewayApplicationTests.java
-/Users/raygapu/purushotham/projects/30-spring-api-gateway-advanced/src/test/java/com/gateway/GatewayRoutingTest.java
-/Users/raygapu/purushotham/projects/30-spring-api-gateway-advanced/src/test/java/com/gateway/GlobalFilterTest.java
-/Users/raygapu/purushotham/projects/30-spring-api-gateway-advanced/src/test/java/com/gateway/JwtTestHelper.java
-/Users/raygapu/purushotham/projects/30-spring-api-gateway-advanced/src/test/java/com/gateway/JwtFilterTest.java
-/Users/raygapu/purushotham/projects/30-spring-api-gateway-advanced/src/test/java/com/gateway/FallbackTest.java

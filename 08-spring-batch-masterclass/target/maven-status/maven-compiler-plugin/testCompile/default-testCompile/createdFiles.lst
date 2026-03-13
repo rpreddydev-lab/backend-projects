@@ -1,9 +1,0 @@
-com/batchmaster/processor/ProductValidatingProcessorTest.class
-com/batchmaster/processor/CustomerTierEnrichmentProcessorTest.class
-com/batchmaster/job/PartitionedReportJobTest.class
-com/batchmaster/job/ProductImportJobTest.class
-com/batchmaster/job/TransactionStagingJobTest.class
-com/batchmaster/controller/BatchJobControllerTest.class
-com/batchmaster/controller/BatchJobControllerTest$1.class
-com/batchmaster/processor/ProductEnrichmentProcessorTest.class
-com/batchmaster/job/CustomerImportJobTest.class

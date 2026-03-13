@@ -1,4 +1,0 @@
--------------------------------------------------------------------------------
-Test set: com.streaming.masterclass.controller.SseControllerTest
--------------------------------------------------------------------------------
-Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.192 s -- in com.streaming.masterclass.controller.SseControllerTest

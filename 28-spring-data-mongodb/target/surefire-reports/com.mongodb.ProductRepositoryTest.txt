@@ -1,4 +1,0 @@
--------------------------------------------------------------------------------
-Test set: com.mongodb.ProductRepositoryTest
--------------------------------------------------------------------------------
-Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.279 s -- in com.mongodb.ProductRepositoryTest

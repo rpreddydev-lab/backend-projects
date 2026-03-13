@@ -1,4 +1,0 @@
--------------------------------------------------------------------------------
-Test set: com.fileupload.FileUploadIntegrationTest
--------------------------------------------------------------------------------
-Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.256 s -- in com.fileupload.FileUploadIntegrationTest

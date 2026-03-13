@@ -1,8 +1,0 @@
-com/elasticsearch/dto/ProductRequest.class
-com/elasticsearch/api/ProductController.class
-com/elasticsearch/document/Product.class
-com/elasticsearch/api/GlobalExceptionHandler.class
-com/elasticsearch/SpringDataElasticsearchApplication.class
-com/elasticsearch/service/ProductService.class
-com/elasticsearch/dto/SearchResponse.class
-com/elasticsearch/repository/ProductRepository.class

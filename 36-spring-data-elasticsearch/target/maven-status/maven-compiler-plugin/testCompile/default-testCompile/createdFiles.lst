@@ -1,5 +1,0 @@
-com/elasticsearch/ElasticsearchIntegrationTestBase.class
-com/elasticsearch/api/ProductControllerTest.class
-com/elasticsearch/repository/ProductRepositoryTest.class
-com/elasticsearch/SpringDataElasticsearchApplicationTests.class
-com/elasticsearch/service/ProductServiceTest.class

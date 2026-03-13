@@ -1,5 +1,0 @@
-com/saga/SpringSagaPatternApplicationTests.class
-com/saga/api/OrderControllerTest.class
-com/saga/service/OrderSagaOrchestratorTest.class
-com/saga/service/OutboxPublisherTest.class
-com/saga/kafka/SagaIntegrationTest.class

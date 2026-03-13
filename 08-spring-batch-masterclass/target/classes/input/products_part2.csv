@@ -1,6 +1,0 @@
-sku,name,category,price,cost,stockQuantity,status,supplier,brand,description,weightKg
-PRD-101,Gaming Laptop X1,Electronics,1599.99,1000.00,20,ACTIVE,GamingTech,GameForce,Gaming laptop RTX 4070 32GB RAM,2.50
-PRD-102,Gaming Mouse Pro,Electronics,79.99,35.00,150,ACTIVE,GamingTech,GameForce,16000 DPI gaming mouse RGB,0.15
-PRD-103,Gaming Headset 7.1,Electronics,119.99,55.00,90,ACTIVE,AudioTech,SoundMax,7.1 surround sound gaming headset,0.38
-PRD-104,Streaming Microphone,Electronics,99.99,45.00,70,ACTIVE,AudioTech,ClearVoice,USB condenser microphone for streaming,0.55
-PRD-105,Green Screen 180x200,Electronics,59.99,25.00,110,ACTIVE,StreamGear,BackDrop,Collapsible green screen with stand,1.20

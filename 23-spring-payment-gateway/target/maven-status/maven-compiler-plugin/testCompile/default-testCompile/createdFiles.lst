@@ -1,6 +1,0 @@
-com/paymentgateway/controller/PaymentControllerTest.class
-com/paymentgateway/service/RefundServiceTest.class
-com/paymentgateway/service/WebhookServiceTest.class
-com/paymentgateway/service/PaymentServiceTest.class
-com/paymentgateway/controller/RefundControllerTest.class
-com/paymentgateway/provider/MockPaymentProviderTest.class

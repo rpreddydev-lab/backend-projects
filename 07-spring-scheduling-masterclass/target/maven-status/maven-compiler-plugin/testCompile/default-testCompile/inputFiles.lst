@@ -1,8 +1,0 @@
-/Users/raygapu/purushotham/projects/07-spring-scheduling-masterclass/src/test/java/com/scheduling/masterclass/service/FixedSchedulerServiceTest.java
-/Users/raygapu/purushotham/projects/07-spring-scheduling-masterclass/src/test/java/com/scheduling/masterclass/quartz/QuartzSchedulerServiceTest.java
-/Users/raygapu/purushotham/projects/07-spring-scheduling-masterclass/src/test/java/com/scheduling/masterclass/controller/ScheduleControllerTest.java
-/Users/raygapu/purushotham/projects/07-spring-scheduling-masterclass/src/test/java/com/scheduling/masterclass/controller/JobAuditControllerTest.java
-/Users/raygapu/purushotham/projects/07-spring-scheduling-masterclass/src/test/java/com/scheduling/masterclass/service/JobAuditServiceTest.java
-/Users/raygapu/purushotham/projects/07-spring-scheduling-masterclass/src/test/java/com/scheduling/masterclass/SchedulingIntegrationTest.java
-/Users/raygapu/purushotham/projects/07-spring-scheduling-masterclass/src/test/java/com/scheduling/masterclass/service/AsyncTaskServiceTest.java
-/Users/raygapu/purushotham/projects/07-spring-scheduling-masterclass/src/test/java/com/scheduling/masterclass/service/DynamicSchedulerServiceTest.java

@@ -1,6 +1,0 @@
-com/resilience/RateLimiterTest.class
-com/resilience/RetryTest.class
-com/resilience/TimeLimiterTest.class
-com/resilience/BulkheadTest.class
-com/resilience/SpringResilienceApplicationTests.class
-com/resilience/CircuitBreakerTest.class

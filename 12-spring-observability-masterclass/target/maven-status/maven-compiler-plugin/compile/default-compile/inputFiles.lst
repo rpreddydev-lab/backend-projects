@@ -1,8 +1,0 @@
-/Users/raygapu/purushotham/projects/12-spring-observability-masterclass/src/main/java/com/observability/entity/Order.java
-/Users/raygapu/purushotham/projects/12-spring-observability-masterclass/src/main/java/com/observability/controller/GlobalExceptionHandler.java
-/Users/raygapu/purushotham/projects/12-spring-observability-masterclass/src/main/java/com/observability/controller/OrderController.java
-/Users/raygapu/purushotham/projects/12-spring-observability-masterclass/src/main/java/com/observability/metrics/OrderMetrics.java
-/Users/raygapu/purushotham/projects/12-spring-observability-masterclass/src/main/java/com/observability/health/OrderQueueHealthIndicator.java
-/Users/raygapu/purushotham/projects/12-spring-observability-masterclass/src/main/java/com/observability/SpringObservabilityApplication.java
-/Users/raygapu/purushotham/projects/12-spring-observability-masterclass/src/main/java/com/observability/repository/OrderRepository.java
-/Users/raygapu/purushotham/projects/12-spring-observability-masterclass/src/main/java/com/observability/service/OrderService.java

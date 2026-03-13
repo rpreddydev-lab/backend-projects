@@ -1,5 +1,0 @@
-com/redis/masterclass/integration/RedisIntegrationTest.class
-com/redis/masterclass/service/LeaderboardServiceTest.class
-com/redis/masterclass/BaseIntegrationTest.class
-com/redis/masterclass/integration/RateLimiterIntegrationTest.class
-com/redis/masterclass/service/ProductCacheServiceTest.class

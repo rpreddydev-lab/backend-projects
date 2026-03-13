@@ -1,4 +1,0 @@
--------------------------------------------------------------------------------
-Test set: com.saga.kafka.SagaIntegrationTest
--------------------------------------------------------------------------------
-Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.614 s -- in com.saga.kafka.SagaIntegrationTest
